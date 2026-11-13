@@ -1,0 +1,16 @@
+import { AgentSharingService } from './agent-sharing.service'
+import { EntriesModule } from '../entries/entries.module'
+import { RoomAccessModule } from '../rooms/room-access.module'
+import { AgentMediaService } from './agent-media.service'
+import { AgentMediaController, AgentMediaGuard } from './agent-media.controller'
+import { UploadsModule } from '../uploads/uploads.module'
+import { AgentOAuthService } from './agent-oauth.service'
+import { AgentOAuthController } from './agent-oauth.controller'
+import { Module } from '@nestjs/common'
+import { AuthModule } from '../auth/auth.module'
+import { ProjectsModule } from '../projects/projects.module'
+import { AgentConnectionsService } from './agent-connections.service'
+import { AgentConnectionsController } from './agent-connections.controller'
+import { McpController } from './mcp.controller'
+@Module({ imports: [EntriesModule, RoomAccessModule, AuthModule, ProjectsModule, UploadsModule], providers: [AgentSharingService, AgentMediaService, AgentMediaGuard, AgentConnectionsService, AgentOAuthService], exports: [AgentOAuthService], controllers: [AgentMediaController, AgentConnectionsController, AgentOAuthController, McpController] })
+export class AgentConnectionsModule {}

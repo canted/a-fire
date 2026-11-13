@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "a-fire",
+  "version": "0.2.5",
+  "description": "Save selected links and media to an A Fire Project and share them to your authorized Room when asked.",
+  "author": {
+    "name": "A Fire",
+    "url": "https://afire.app"
+  },
+  "homepage": "https://afire.app",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup-a-fire/SKILL.md",
+      "interface": {
+        "displayName": "A Fire",
+        "shortDescription": "Keep your creative work together",
+        "longDescription": "Save selected links, images, audio and video to one Project. To get started, select Try Now and send \u2018Set up A Fire\u2019 in the chat. Setup checks your connection and guides sign-in if needed. You choose the Project and optional Room during sign-in. Captures from a work session stay together. Sharing to Rooms happens only when you ask.",
+        "developerName": "A Fire",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://afire.app",
+        "defaultPrompt": [
+          "Set up A Fire. Check my connection and help me sign in if needed.",
+          "Save this to A Fire.",
+          "Share this image to my Room."
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      }
+    }
+  }
+}

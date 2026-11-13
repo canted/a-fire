@@ -1,0 +1,16 @@
+import { DemoOperations } from "./demo-operations.service"
+import { Module } from "@nestjs/common"
+import { AuthModule } from "../api/v1/auth/auth.module"
+import { ProjectsModule } from "../api/v1/projects/projects.module"
+import { EntriesModule } from "../api/v1/entries/entries.module"
+import { RoomsModule } from "../api/v1/rooms/rooms.module"
+import { RepliesModule } from "../api/v1/replies/replies.module"
+import { UploadsModule } from "../api/v1/uploads/uploads.module"
+import { BoardsModule } from "../api/v1/boards/boards.module"
+import { StorageModule } from "../storage/storage.module"
+import { ImagesModule } from "../uploads/images/images.module"
+import { AudioProcessor } from "../uploads/audio/audio.processor"
+import { DemoProvisioner } from "./demo-provisioner.service"
+import { DemoController } from "./demo.controller"
+@Module({ imports: [AuthModule, ProjectsModule, EntriesModule, RoomsModule, RepliesModule, UploadsModule, BoardsModule, StorageModule, ImagesModule], providers: [DemoOperations, DemoProvisioner, AudioProcessor], controllers: [DemoController], exports: [DemoProvisioner, DemoOperations] })
+export class DemoModule {}

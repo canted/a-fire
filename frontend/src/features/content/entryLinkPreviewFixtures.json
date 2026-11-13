@@ -1,0 +1,175 @@
+{
+  "captured_at": "2026-11-05T21:18:08.047Z",
+  "snapshots": [
+    {
+      "url": "https://science.nasa.gov/asset/webb/pillars-of-creation-nircam-image/",
+      "hidden": false,
+      "preview": {
+        "id": 1,
+        "url": "https://science.nasa.gov/asset/webb/pillars-of-creation-nircam-image/",
+        "canonical_url": "https://science.nasa.gov/asset/webb/pillars-of-creation-nircam-image/",
+        "title": "Pillars of Creation (NIRCam Image) - NASA Science",
+        "description": "The Pillars of Creation are set off in a kaleidoscope of color in NASA’s James Webb Space Telescope’s near-infrared-light view. The pillars look like arches and spires rising out of a desert landscape, but are filled with semi-transparent gas and dust, and ever changing. This is...",
+        "site_name": "NASA Science",
+        "image_url": "https://assets.science.nasa.gov/content/dam/science/missions/webb/science/2022/10/STScI-01GGF8H15VZ09MET9HFBRQX4S3.png/jcr:content/renditions/cq5dam.web.1280.1280.png",
+        "favicon_url": "https://science.nasa.gov/wp-content/plugins/nasa-hds-core-setup/assets/favicons/favicon-16x16.png",
+        "accent_color": "#ffffff",
+        "status": "ready",
+        "error_code": null
+      }
+    },
+    {
+      "url": "https://www.blender.org/features/",
+      "hidden": false,
+      "preview": {
+        "id": 2,
+        "url": "https://www.blender.org/features/",
+        "canonical_url": "https://www.blender.org/features/",
+        "title": "Features — Blender",
+        "description": "The Free and Open Source 3D Creation Software — blender.org",
+        "site_name": "Blender",
+        "image_url": "https://www.blender.org/wp-content/uploads/2017/11/features_rendering_02-500x200.jpg",
+        "favicon_url": "https://www.blender.org/wp-content/themes/bthree/assets/icons/favicon.svg",
+        "accent_color": "#ed8f31",
+        "status": "ready",
+        "error_code": null
+      }
+    },
+    {
+      "url": "https://learningmusic.ableton.com/",
+      "hidden": false,
+      "preview": {
+        "id": 3,
+        "url": "https://learningmusic.ableton.com/",
+        "canonical_url": "https://learningmusic.ableton.com/",
+        "title": "Get started | Learning Music",
+        "description": "Explore the fundamentals of music via Ableton's interactive website. Experiment with beats, melody, harmony, basslines, and song structure in your web browser.",
+        "site_name": "learningmusic.ableton.com",
+        "image_url": "https://learningmusic.ableton.com/images/og-image.jpg",
+        "favicon_url": "https://learningmusic.ableton.com/images/favicon.ico",
+        "accent_color": "hsl(205 58% 42%)",
+        "status": "ready",
+        "error_code": null
+      }
+    },
+    {
+      "url": "https://github.com/godotengine/godot",
+      "hidden": false,
+      "preview": {
+        "id": 4,
+        "url": "https://github.com/godotengine/godot",
+        "canonical_url": "https://github.com/godotengine/godot",
+        "title": "GitHub - godotengine/godot: Godot Engine – Multi-platform 2D and 3D game engine",
+        "description": "Godot Engine – Multi-platform 2D and 3D game engine - godotengine/godot",
+        "site_name": "GitHub",
+        "image_url": "https://opengraph.githubassets.com/21cd91a6be8d55eac7cdb073fc4f1ab7d5cfec911cf09cf2f4f5465cb3af1845/godotengine/godot",
+        "favicon_url": "https://github.githubassets.com/favicons/favicon.png",
+        "accent_color": "#1e2327",
+        "status": "ready",
+        "error_code": null
+      }
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Modular_synthesizer",
+      "hidden": false,
+      "preview": {
+        "id": 5,
+        "url": "https://en.wikipedia.org/wiki/Modular_synthesizer",
+        "canonical_url": "https://en.wikipedia.org/wiki/Modular_synthesizer",
+        "title": "Modular synthesizer - Wikipedia",
+        "description": null,
+        "site_name": "en.wikipedia.org",
+        "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Moog_Modular_55_img2.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=thumbnail_unscaled",
+        "favicon_url": "https://en.wikipedia.org/static/favicon/wikipedia.ico",
+        "accent_color": "hsl(232 58% 42%)",
+        "status": "ready",
+        "error_code": null
+      }
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API",
+      "hidden": false,
+      "preview": {
+        "id": 6,
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API",
+        "canonical_url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API",
+        "title": "Web Audio API - Web APIs | MDN",
+        "description": "The Web Audio API provides a powerful and versatile system for controlling audio on the Web, allowing developers to choose audio sources, add effects to audio, create audio visualizations, apply spatial effects (such as panning) and much more.",
+        "site_name": "developer.mozilla.org",
+        "image_url": null,
+        "favicon_url": "https://developer.mozilla.org/favicon.ico",
+        "accent_color": "hsl(226 58% 42%)",
+        "status": "ready",
+        "error_code": null
+      }
+    },
+    {
+      "url": "https://archive.org/",
+      "hidden": false,
+      "preview": {
+        "id": 7,
+        "url": "https://archive.org/",
+        "canonical_url": "https://archive.org/",
+        "title": "Internet Archive: Digital Library of Free & Borrowable Texts, Movies, Music & Wayback Machine",
+        "description": null,
+        "site_name": "archive.org",
+        "image_url": null,
+        "favicon_url": "https://archive.org/offshoot_assets/favicon.ico",
+        "accent_color": "hsl(152 58% 42%)",
+        "status": "ready",
+        "error_code": null
+      }
+    },
+    {
+      "url": "https://bandcamp.com/",
+      "hidden": false,
+      "preview": {
+        "id": 8,
+        "url": "https://bandcamp.com/",
+        "canonical_url": "https://bandcamp.com/",
+        "title": "Bandcamp",
+        "description": "Discover amazing music and directly support the artists who make it.",
+        "site_name": "Bandcamp",
+        "image_url": "https://f4.bcbits.com/img/0048213478_171.jpg",
+        "favicon_url": "https://s4.bcbits.com/client-bundle/1/PageLayout_1/favicon-e91a942bb76c26f619d5945a00cf8e60.static/favicon/favicon-32x32.png",
+        "accent_color": "hsl(137 58% 42%)",
+        "status": "ready",
+        "error_code": null
+      }
+    },
+    {
+      "url": "https://p5js.org/",
+      "hidden": false,
+      "preview": {
+        "id": 9,
+        "url": "https://p5js.org/",
+        "canonical_url": "https://p5js.org/",
+        "title": "p5.js",
+        "description": "p5.js",
+        "site_name": "p5js.org",
+        "image_url": "https://p5js.org/_astro/hero.Bs2hPNEZ.webp",
+        "favicon_url": "https://p5js.org/favicon.ico",
+        "accent_color": "hsl(340 58% 42%)",
+        "status": "ready",
+        "error_code": null
+      }
+    },
+    {
+      "url": "https://www.openstreetmap.org/",
+      "hidden": false,
+      "preview": {
+        "id": 10,
+        "url": "https://www.openstreetmap.org/",
+        "canonical_url": "https://www.openstreetmap.org/",
+        "title": "OpenStreetMap",
+        "description": "OpenStreetMap is a map of the world, created by people like you and free to use under an open license.",
+        "site_name": "OpenStreetMap",
+        "image_url": "https://www.openstreetmap.org/assets/osm_logo_256-ed028f90468224a272961c380ecee0cfb73b8048b34f4b4b204b7f0d1097875d.png",
+        "favicon_url": "https://www.openstreetmap.org/assets/favicon-32x32-99b88fcadeef736889823c8a886b89d8cada9d4423a49a27de29bacc0a6bebd1.png",
+        "accent_color": "#ffffff",
+        "status": "ready",
+        "error_code": null
+      }
+    }
+  ]
+}

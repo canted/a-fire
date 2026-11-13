@@ -1,0 +1,95 @@
+@import "../styles/tokens.css";
+
+.shell {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--room-surface);
+  padding-top: var(--viewport-safe-top, env(safe-area-inset-top, 0px));
+  /* Content owns the standard gutter; the shell adds only the device excess. */
+  padding-left: calc(var(--app-page-inset-start) - var(--app-page-inline-inset));
+  padding-right: calc(var(--app-page-inset-end) - var(--app-page-inline-inset));
+  /* The scrollport reaches the bottom edge; controls/content own safe clearance. */
+  padding-bottom: 0;
+}
+
+:global(html),
+:global(body) {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+:global([role="button"]),
+:global(button),
+:global(a) {
+  -webkit-tap-highlight-color: transparent;
+}
+:global([tabindex]:focus:not(:focus-visible)),
+:global(button:focus:not(:focus-visible)) {
+  outline: none !important;
+}
+:global([role="button"]:focus-visible),
+:global(button:focus-visible) {
+  outline: var(--focus-outline);
+  outline-offset: 3px;
+}
+
+.dock {
+  background: var(--toolbar-surface);
+  position: relative;
+  flex-shrink: 0;
+}
+/* Text-entry fields never acquire a focus ring, including keyboard focus. */
+:global(input:focus),
+:global(textarea:focus),
+:global([contenteditable="true"]:focus) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Only controls reserve safe space; page scrolling continues behind it. */
+.dock:has([id="viewport-toolbar"]) {
+  padding-bottom: var(--bottom-toolbar-bottom-inset);
+}
+/* In-panel footers share toolbar clearance without leaving their moving panel. */
+.shell [data-viewport-bottom-controls] {
+  padding-bottom: calc(var(--bottom-toolbar-bottom-inset) + var(--bottom-toolbar-control-padding));
+}
+.shell[data-keyboard-open] {
+  padding-bottom: 0;
+}
+.shell[data-keyboard-open] .dock:has([id="viewport-toolbar"]) {
+  padding-bottom: 8px;
+}
+
+/* A lone FAB uses the same viewport/audio host without reserving a toolbar row. */
+.shell:has([id="floating-viewport-toolbar"]) {
+  padding-bottom: 0;
+}
+.dock:has([id="floating-viewport-toolbar"]) {
+  position: absolute;
+  inset: auto 0 0;
+  background: transparent;
+  pointer-events: none;
+}
+.shell[data-keyboard-open] .dock:has([id="floating-viewport-toolbar"]) {
+  bottom: 0;
+}
+
+.shell[data-keyboard-open] [data-viewport-bottom-controls] {
+  padding-bottom: calc(8px + var(--bottom-toolbar-control-padding));
+}
+
+/* Action slots share one floating row with the session player. */
+.dock:has([data-testid="bottom-toolbar"] [data-bottom-actions]) {
+  position: absolute;
+  inset: auto 0 0;
+  /* Match bottom-safe excess at both sides, rather than doubling the bottom inset. */
+  padding-inline: max(0px, calc(var(--bottom-toolbar-bottom-inset) - var(--bottom-toolbar-inline-inset)));
+  background: transparent;
+  pointer-events: none;
+}
+.shell[data-keyboard-open] .dock:has([data-bottom-actions]) { bottom: 0; padding-inline: 0; }

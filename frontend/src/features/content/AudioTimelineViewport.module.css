@@ -1,0 +1,10 @@
+.viewport { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; cursor: grab; user-select: none; width: 100%; padding-top: 10px; margin-top: -10px; }
+.viewport::-webkit-scrollbar { display: none; }
+.viewport:active { cursor: grabbing; }
+.viewport:focus-within { outline: 2px solid var(--app-token-focus); outline-offset: 2px; }
+.content { box-sizing: content-box; }
+
+.seekControl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Let annotation z-index reach the playhead without raising the waveform above it. */
+.content > div { z-index: auto; }

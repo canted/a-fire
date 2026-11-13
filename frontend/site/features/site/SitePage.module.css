@@ -1,0 +1,118 @@
+.page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  gap: 3rem;
+  color: var(--color-paper);
+  background: var(--color-cool-darker);
+}
+
+.hero,
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.fireFrame {
+  position: relative;
+  width: 100%;
+  max-width: 22.5rem;
+}
+
+.tagline {
+  margin: 2.5rem 0 0.25rem;
+  color: var(--color-bright);
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  letter-spacing: 0.8rem;
+}
+
+.brand {
+  margin: 0 0 4rem;
+  color: var(--color-bright);
+  font-family: var(--font-hero), serif;
+  font-weight: var(--font-hero-weight);
+  font-size: 6rem;
+  line-height: 1;
+}
+
+.actions {
+  gap: 1rem;
+  margin-bottom: 8rem;
+}
+
+.authenticatedActions {
+  display: flex;
+  width: 22.5rem;
+  max-width: 100%;
+  justify-content: center;
+}
+
+.form {
+  display: flex;
+  width: 22.5rem;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.input {
+  width: 18.75rem;
+  max-width: 100%;
+  text-align: center;
+  color: var(--color-paper);
+  caret-color: var(--color-paper);
+  background: var(--color-charcoal);
+  border-color: var(--color-charcoal);
+}
+
+.input::placeholder {
+  color: var(--color-paper);
+  opacity: 0.7;
+}
+
+.button {
+  --color-cool: var(--color-charcoal);
+  align-self: center;
+}
+
+.submitRow {
+  display: flex;
+  justify-content: center;
+}
+
+.message {
+  margin: 0;
+  color: var(--color-bright);
+  font-size: var(--text-size-sm);
+}
+
+.button:is(:hover, :active) {
+  --color-cool: color-mix(
+    in srgb,
+    var(--color-charcoal) 85%,
+    var(--color-paper)
+  );
+}
+
+.emailLink {
+  --color-cool: color-mix(in srgb, var(--color-paper) 65%, var(--color-cool-darker));
+  color: var(--color-cool);
+}
+
+.emailLink:is(:hover, :active) {
+  --color-cool: color-mix(in srgb, var(--color-paper) 80%, var(--color-cool-darker));
+}
+
+.primaryButton {
+  --color-cool: var(--color-bright);
+  color: var(--color-ink);
+}
+
+.primaryButton:is(:hover, :active) {
+  --color-cool: color-mix(in srgb, var(--color-bright) 85%, var(--color-paper));
+}

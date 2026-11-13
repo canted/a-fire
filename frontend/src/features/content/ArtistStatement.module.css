@@ -1,0 +1,34 @@
+.statement {
+  display: flow-root;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 20px;
+  color: var(--app-token-ink);
+}
+.quote {
+  display: block;
+  width: fit-content;
+  line-height: 0;
+  transform: rotate(180deg);
+}
+.float .quote {
+  float: left;
+  margin: 0 8px 0 0;
+}
+.gutter {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.gutter .quote { flex-shrink: 0; }
+.above .quote { margin: -4px 0 2px -3px; }
+.preview .copy {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* An inline copy lets the first lines wrap around the floated mark. */
+.float.preview .copy { display: inline; }
+.float.preview { overflow: hidden; }
