@@ -1,3 +1,4 @@
+import { ApplicationPolicy } from "@server/runtime/application-policy"
 import { UnseenContentService } from "@server/api/v1/unseen/unseen-content.service"
 import { RoomsService } from "@server/api/v1/rooms/rooms.service"
 import "reflect-metadata"
@@ -5,6 +6,7 @@ import { Module } from "@nestjs/common"
 import { NestFactory } from "@nestjs/core"
 import { PrismaClient } from "@prisma/client"
 import { expect, it } from "vitest"
+import { RoomEventsService } from "@server/api/v1/rooms/room-events.service"
 import { RoomHomeController } from "@server/api/v1/rooms/room-home.controller"
 import { BoardsDetailService } from "@server/api/v1/boards/boards.detail.service"
 import { RoomAccessService } from "@server/api/v1/rooms/room-access.service"
@@ -29,9 +31,11 @@ it("serves a Room without a Board through authenticated HTTP and rechecks member
       Object.assign(communities, { prisma: { $transaction: (operation: (database: typeof tx) => unknown) => operation(tx) } })
       class TestModule {}
       Module({ controllers: [RoomHomeController], providers: [
+        ApplicationPolicy,
         { provide: BoardsDetailService, useValue: detail },
         { provide: UnseenContentService, useValue: unseen },
         { provide: RoomsService, useValue: communities },
+        { provide: RoomEventsService, useValue: Object.assign(new RoomEventsService(), { prisma: tx, access }) },
         { provide: AuthService, useValue: { verifyAccessToken: () => ({ userId: user.id }) } },
         { provide: NotificationActivityService, useValue: { recordActivity: async () => {} } },
       ] })(TestModule)
@@ -44,7 +48,7 @@ it("serves a Room without a Board through authenticated HTTP and rechecks member
         expect((await get("/api/v1/rooms/not-a-number/home")).status).toBe(400)
         const response = await get()
         expect(response.status).toBe(200)
-        expect(await response.json()).toEqual({ roomId: String(room.id), unseenEntries: {}, members: [{ membershipId: String(membership.id), userId: String(user.id), username: user.username, avatarUrl: null, latestEntry: null, recentEntries: [] }], viewer_access: { kind: "member", can_write: true, can_reply: true, entry_history: "all" } })
+        expect(await response.json()).toEqual({ roomId: String(room.id), unseenEntries: {}, unseenEntryAuthors: {}, unseenPostEntries: {}, members: [{ membershipId: String(membership.id), userId: String(user.id), username: user.username, avatarUrl: null, latestEntry: null, recentEntries: [] }], viewer_access: { kind: "member", can_write: true, can_reply: true, entry_history: "all" } })
         const settingsPath = `${base}/api/v1/rooms/${room.id}/feedback-settings`
         const patch = () => fetch(settingsPath, { method: "PATCH", headers: { Authorization: "Bearer test", "Content-Type": "application/json" }, body: JSON.stringify({ replyMode: "guided", defaultFeedbackTypes: ["question"] }) })
         expect((await fetch(settingsPath, { method: "PATCH" })).status).toBe(401)

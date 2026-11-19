@@ -27,6 +27,13 @@ const selected = {
   coolStrong: '--color-cool-strong',
   radiusActionSquare: '--radius-action-square',
   bright: '--color-bright',
+  invitationMeadowLight: '--color-invitation-meadow-light',
+  invitationMeadowGreen: '--color-invitation-meadow-green',
+  invitationLeafGreen: '--color-invitation-leaf-green',
+  invitationCitron: '--color-invitation-citron',
+  invitationSeafoam: '--color-invitation-seafoam',
+  invitationLime: '--color-invitation-lime',
+  brightSoft: '--color-bright-soft',
   fire: '--color-fire',
   cool: '--color-cool',
   coolPale: '--color-cool-pale',
@@ -59,6 +66,8 @@ const selected = {
   gap: '--space-lg',
   section: '--space-2xl',
   bodySize: '--text-size-base',
+  brandSize: '--text-size-brand',
+  brandLineHeight: '--text-line-brand',
   titleSize: '--text-size-3xl',
 };
 const tokens = Object.fromEntries(Object.entries(selected).map(([name, variable]) => {

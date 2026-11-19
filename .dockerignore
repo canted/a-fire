@@ -72,3 +72,7 @@
 
 # Local cloud credentials must never enter image build contexts.
 /.aws/
+
+# Explicitly prepared demo seed bundle; no other local temp files enter the image.
+!/tmp/demo-content/
+!/tmp/demo-content/**

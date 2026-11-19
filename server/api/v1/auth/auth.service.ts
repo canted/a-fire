@@ -1,5 +1,5 @@
-import { demoEnabled } from "../../../demo/demo-config";
-import { DemoAccessService } from "../../../demo/demo-access.service";
+import { sessionSigningSecret } from "../../../runtime/env";
+import { ApplicationPolicy, type SessionIdentity, type ScopedSession } from "../../../runtime/application-policy";
 import { activateRoomMembership } from "../rooms/room-membership";
 import type { Prisma } from "@prisma/client";
 import { withActiveRoomTransaction } from "../rooms/room-membership-transaction";
@@ -43,12 +43,14 @@ function signToken(payload: Record<string, unknown>, secret: string, ttlSeconds:
   return `${header}.${body}.${signature}`;
 }
 
-function verifyToken(token: string, secret: string): { payload: Record<string, unknown> } {
+function verifyToken(token: string, secret: (claims: Record<string, unknown>) => string): { payload: Record<string, unknown> } {
   const [header, body, signature] = token.split(".");
   if (!header || !body || !signature) throw new UnauthorizedException("Invalid token");
-  const expected = createHmac("sha256", secret).update(`${header}.${body}`).digest("base64url");
+  let payload: Record<string, unknown>;
+  try { payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); } catch { throw new UnauthorizedException("Invalid token"); }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new UnauthorizedException("Invalid token");
+  const expected = createHmac("sha256", secret(payload)).update(`${header}.${body}`).digest("base64url");
   if (expected !== signature) throw new UnauthorizedException("Invalid token");
-  const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Record<string, unknown>;
   if (typeof payload.exp === "number" && payload.exp <= Math.floor(Date.now() / 1000)) {
     throw new UnauthorizedException("Token expired");
   }
@@ -57,11 +59,9 @@ function verifyToken(token: string, secret: string): { payload: Record<string, u
 
 @Injectable()
 export class AuthService {
-  @Inject(DemoAccessService) private readonly demoAccess!: DemoAccessService;
+  @Inject(ApplicationPolicy) private readonly policy: ApplicationPolicy = new ApplicationPolicy();
 
-  async validateDemoAccess(identity: { userId: number; demoSessionId?: string }) {
-    return this.demoAccess.validate(identity);
-  }
+  validateSession(identity: SessionIdentity) { return this.policy.validateSession(identity); }
 
   @Inject(PrismaService)
   private readonly prisma!: PrismaService;
@@ -70,7 +70,7 @@ export class AuthService {
   private readonly mailer!: MailerService;
 
   async requestOtp(email: string, invitationToken?: string): Promise<{ rateLimited: boolean }> {
-    if (demoEnabled()) throw new ForbiddenException("Use your demo link to sign in");
+    this.policy.assertStandardAuthentication();
     const normalized = email.toLowerCase().trim();
     if (normalized.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
       throw new UnprocessableEntityException("Enter a valid email address.");
@@ -104,6 +104,7 @@ export class AuthService {
     if (hourly >= MAX_PER_HOUR) return { rateLimited: true };
 
     const user = await this.prisma.user.findFirst({ where: { email: normalized } });
+    if (user) this.policy.assertAccountSession(user);
     const invite = await this.prisma.invite.findFirst({
       where: {
         ...(invitationToken ? { token: invitationToken, email: null, invite_type: 0, room: { deleted_at: null } } : { email: normalized }),
@@ -148,7 +149,7 @@ export class AuthService {
   }
 
   async verifyOtp(email: string, token: string): Promise<{ userId: number; redirect: string | null }> {
-    if (demoEnabled()) throw new ForbiddenException("Use your demo link to sign in");
+    this.policy.assertStandardAuthentication();
     const normalized = this.normalizeEmail(email);
     const lookup = { token, email: normalized, purpose: { in: [INVITE_PURPOSE, LOGIN_PURPOSE] } };
     const hint = await this.prisma.oneTimeToken.findFirst({ where: lookup, orderBy: [{ created_at: "desc" }, { id: "desc" }] });
@@ -164,7 +165,7 @@ export class AuthService {
           record.user_id !== hint.user_id || record.invite_id !== hint.invite_id) {
         throw new UnauthorizedException("Invalid or expired code.");
       }
-      let user: { id: number; email: string; username: string } | null = record.user_id ? await transaction.user.findUnique({ where: { id: record.user_id } }) : null;
+      let user: { id: number; email: string; username: string; demo_generation_id?: number | null } | null = record.user_id ? await transaction.user.findUnique({ where: { id: record.user_id } }) : null;
       if (!user && record.invite_id && inviteHint) {
         const invite = await transaction.invite.findUnique({ where: { id: record.invite_id } });
         if (!invite || invite.used_at || invite.expires_at <= new Date() ||
@@ -175,6 +176,7 @@ export class AuthService {
         user = (await this.findOrCreateUserForInvite(normalized, transaction)).user;
       }
       if (!user || this.normalizeEmail(user.email) !== normalized) throw new UnauthorizedException("Unable to sign in with that code.");
+      this.policy.assertAccountSession(user);
       await transaction.oneTimeToken.update({
         where: { id: record.id },
         data: { attempt_count: { increment: 1 }, consumed_at: new Date(), updated_at: new Date() },
@@ -187,34 +189,29 @@ export class AuthService {
     return { userId, redirect: await this.defaultRedirect(userId) };
   }
 
-  issueAccessToken(userId: number, demo?: { id: string; expires_at: Date }): string {
-    if (demoEnabled() && !demo) throw new ForbiddenException("Demo session required");
-    const secret = process.env.JWT_SECRET || "dev-secret";
-    return signToken({ sub: String(userId), jti: randomUUID(), ...(demo ? { demo: demo.id } : {}) }, secret, demo ? Math.min(DEFAULT_JWT_TTL_SECONDS, Math.max(0, Math.floor((demo.expires_at.getTime() - Date.now()) / 1000))) : DEFAULT_JWT_TTL_SECONDS);
+  issueAccessToken(userId: number, session?: ScopedSession): string {
+    const claims = this.policy.tokenClaims(session);
+    const secret = this.policy.tokenSigningSecret(claims) ?? sessionSigningSecret();
+    return signToken({ sub: String(userId), jti: randomUUID(), ...claims }, secret, session ? Math.min(DEFAULT_JWT_TTL_SECONDS, Math.max(0, Math.floor((session.expires_at.getTime() - Date.now()) / 1000))) : DEFAULT_JWT_TTL_SECONDS);
   }
 
-  verifyAccessToken(token: string): { userId: number; sessionId: string | null; exp: number | null; demoSessionId?: string } {
-    const secret = process.env.JWT_SECRET || "dev-secret";
-    const { payload } = verifyToken(token, secret);
+  verifyAccessToken(token: string): SessionIdentity {
+    const { payload } = verifyToken(token, claims => this.policy.tokenSigningSecret(claims) ?? sessionSigningSecret());
     const subject = payload.sub;
     const userId = typeof subject === "string" ? Number(subject) : null;
     if (!userId || Number.isNaN(userId)) throw new UnauthorizedException("Invalid token");
     const sessionId = typeof payload.jti === "string" ? payload.jti : null;
     const exp = typeof payload.exp === "number" ? payload.exp : null;
-    if (typeof payload.demo === "string") {
-      if (!demoEnabled()) throw new UnauthorizedException("Demo session unavailable");
-      return { userId, sessionId, exp, demoSessionId: payload.demo };
-    }
-    return { userId, sessionId, exp };
+    return this.policy.readIdentity(payload, { userId, sessionId, exp });
   }
 
-  async issueRefreshToken(userId: number, database: Prisma.TransactionClient = this.prisma, demo?: { id: string; expires_at: Date }): Promise<string> {
+  async issueRefreshToken(userId: number, database: Prisma.TransactionClient = this.prisma, session?: ScopedSession): Promise<string> {
     const user = await database.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException("Invalid token");
 
-    if (demoEnabled() && !demo) throw new UnauthorizedException("Demo session required");
+    this.policy.assertAccountSession(user, session);
     const token = randomUUID();
-    const expiresAt = demo?.expires_at ?? new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000);
+    const expiresAt = session?.expires_at ?? new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000);
 
     await database.oneTimeToken.create({
       data: {
@@ -223,7 +220,7 @@ export class AuthService {
         user_id: user.id,
         invite_id: null,
         purpose: REFRESH_PURPOSE,
-        demo_session_id: demo?.id,
+        ...this.policy.refreshTokenFields(session),
         expires_at: expiresAt,
         sent_at: null,
         created_at: new Date(),
@@ -246,17 +243,13 @@ export class AuthService {
       });
       if (!record || !record.user_id || record.consumed_at) throw new UnauthorizedException("Invalid token");
       if (record.expires_at <= new Date()) throw new UnauthorizedException("Token expired");
-      if (demoEnabled() && record.demo_session_id) {
-        const session = await transaction.demoSession.findUniqueOrThrow({ where: { id: record.demo_session_id }, include: { grant: true } });
-        await transaction.$queryRaw`SELECT id FROM demo_sandboxes WHERE id = ${session.grant.sandbox_id} FOR SHARE`;
-      }
-      const demo = demoEnabled() ? await this.demoAccess.validate({ userId: record.user_id, demoSessionId: record.demo_session_id ?? undefined }, transaction) : null;
+      const scopedSession = await this.policy.refreshSession(record, transaction);
       await transaction.oneTimeToken.update({
         where: { id: record.id },
         data: { consumed_at: new Date(), updated_at: new Date() },
       });
-      const newRefreshToken = demo ? await this.issueRefreshToken(record.user_id, transaction, demo) : await this.issueRefreshToken(record.user_id, transaction);
-      const accessToken = demo ? this.issueAccessToken(record.user_id, demo) : this.issueAccessToken(record.user_id);
+      const newRefreshToken = scopedSession ? await this.issueRefreshToken(record.user_id, transaction, scopedSession) : await this.issueRefreshToken(record.user_id, transaction);
+      const accessToken = scopedSession ? this.issueAccessToken(record.user_id, scopedSession) : this.issueAccessToken(record.user_id);
       return { accessToken, refreshToken: newRefreshToken };
     });
   }
@@ -310,6 +303,13 @@ export class AuthService {
         throw new ForbiddenException("Sign in with the email that received this invitation, then reopen the invite link.");
       }
 
+      if (invite.room_id) {
+        const memberInvitation = await transaction.roomMemberInvitation.findUnique({ where: { room_id_user_id: { room_id: invite.room_id, user_id: user.id } } });
+        if (memberInvitation && ["declined", "revoked"].includes(memberInvitation.status)) {
+          throw new UnprocessableEntityException("This invitation is no longer active.");
+        }
+      }
+
       let redirect = "/app/profile";
       let notice: string | null = null;
 
@@ -318,6 +318,11 @@ export class AuthService {
         if (!community) throw new UnprocessableEntityException("Community not found");
 
         await activateRoomMembership(transaction, community.id, user, new Date());
+
+        await transaction.roomMemberInvitation.updateMany({
+          where: { room_id: community.id, user_id: user.id, status: "pending" },
+          data: { status: "accepted", responded_at: new Date(), updated_at: new Date() },
+        });
 
         redirect = `/app/rooms/${community.id}`;
 

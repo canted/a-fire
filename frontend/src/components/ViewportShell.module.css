@@ -62,7 +62,7 @@
   padding-bottom: 0;
 }
 .shell[data-keyboard-open] .dock:has([id="viewport-toolbar"]) {
-  padding-bottom: 8px;
+  padding-bottom: var(--space-2xs);
 }
 
 /* A lone FAB uses the same viewport/audio host without reserving a toolbar row. */
@@ -80,7 +80,7 @@
 }
 
 .shell[data-keyboard-open] [data-viewport-bottom-controls] {
-  padding-bottom: calc(8px + var(--bottom-toolbar-control-padding));
+  padding-bottom: calc(var(--space-2xs) + var(--bottom-toolbar-control-padding));
 }
 
 /* Action slots share one floating row with the session player. */

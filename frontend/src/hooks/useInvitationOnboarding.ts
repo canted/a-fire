@@ -21,8 +21,8 @@ export function useInvitationOnboarding(token: string) {
   const finish = useCallback((redirect: string, userId?: number) => {
     const next = safeRoomReturn(redirect);
     const room = next.match(/^\/app\/rooms\/([1-9]\d*)$/)?.[1];
-    if (room && userId && !roomOnboardingStorage.isDismissed(userId, room)) prepareRoomArrival(userId, room);
-    if (room && userId && roomOnboardingStorage.isDismissed(userId, room)) {
+    if (room && userId && !roomOnboardingStorage.isDismissed(userId)) prepareRoomArrival(userId, room);
+    if (room && userId && roomOnboardingStorage.isDismissed(userId)) {
       clearInviteIntent(token);
       router.replace(next as "/app");
     } else setDestination(next);

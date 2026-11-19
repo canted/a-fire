@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const app = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const repository = path.resolve(app, '..');
 // Only server/client contracts may cross the replacement frontend boundary.
-const contracts = new Set(['mention-target.ts', 'round-links.ts', 'room-events.ts', 'activity-templates.ts', 'audio-spectrum.ts', 'image-policy.ts', 'project-identity.ts', 'mersenne-twister.d.ts'].map(name => path.join(repository, 'types', name)));
+const contracts = new Set(['mention-target.ts', 'round-links.ts', 'room-events.ts', 'room-invitations.ts', 'activity-templates.ts', 'audio-spectrum.ts', 'image-policy.ts', 'project-identity.ts', 'mersenne-twister.d.ts'].map(name => path.join(repository, 'types', name)));
 const files = directory => readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
   if (['node_modules', '.expo', 'dist', 'ios', 'android', 'site'].includes(entry.name)) return [];
   const file = path.join(directory, entry.name);

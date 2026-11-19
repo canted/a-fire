@@ -1,4 +1,4 @@
-import { demoEnabled } from "../../../demo/demo-config";
+import { ApplicationPolicy } from "../../../runtime/application-policy";
 import { CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import type { Request } from "express";
 import { NotificationActivityService } from "../../../notifications/notification-activity.service";
@@ -10,6 +10,8 @@ export type AuthenticatedRequest = RequestWithUser & { user: { id: number } };
 
 @Injectable()
 export class AuthGuard implements CanActivate {
+  @Inject(ApplicationPolicy) private readonly policy: ApplicationPolicy = new ApplicationPolicy();
+
   @Inject(AuthService)
   private readonly authService!: AuthService
 
@@ -26,10 +28,10 @@ export class AuthGuard implements CanActivate {
       const { userId, sessionId } = identity;
       request.user = { id: userId };
       if (sessionId) request.sessionId = sessionId;
-      if (!demoEnabled()) this.recordActivity(userId);
+      if (this.policy.recordActivity(identity)) this.recordActivity(userId);
       return true;
       };
-      return demoEnabled() ? this.authService.validateDemoAccess(identity).then(accept) : accept();
+      return this.policy.requiresValidation(identity) ? this.authService.validateSession(identity).then(accept) : accept();
     }
 
     throw new UnauthorizedException("Unauthorized");

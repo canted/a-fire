@@ -24,11 +24,11 @@ export function ProjectMembers({ project, busy, error, status, invite, remove }:
   };
   return <View style={styles.sections}>
     <View style={styles.group}>
-      <Text accessibilityRole="header" style={layout.title}>{project.name}</Text>
+      <Text accessibilityRole="header" style={layout.objectName}>{project.name}</Text>
       <Text style={layout.text}>Members can see this Project’s entries and add their own.</Text>
     </View>
     {project.can_edit && <View style={styles.group}>
-      <Text accessibilityRole="header" style={layout.title}>Invite a member</Text>
+      <Text accessibilityRole="header" style={layout.pageTitle}>Invite a member</Text>
       <Text style={layout.text}>Enter their A Fire username. They’ll find the invitation in Projects and can accept or decline.</Text>
       <Input accessibilityLabel="Member username" placeholder="Username" autoCapitalize="none" autoCorrect={false}
         value={username} onChangeText={setUsername} editable={!busy} returnKeyType="send"
@@ -38,7 +38,7 @@ export function ProjectMembers({ project, busy, error, status, invite, remove }:
       {status && <Text accessibilityLiveRegion="polite" style={layout.text}>{status}</Text>}
     </View>}
     <View style={styles.group}>
-      <Text accessibilityRole="header" style={layout.title}>Members ({project.participants.length + 1})</Text>
+      <Text accessibilityRole="header" style={layout.pageTitle}>Members ({project.participants.length + 1})</Text>
       <View style={styles.row}><Text style={[layout.text, styles.name]}>{project.owner.username}</Text><Text style={layout.muted}>Owner</Text></View>
       {project.participants.map(person => <View key={person.id} style={styles.group}>
         <View style={styles.row}>
@@ -57,7 +57,7 @@ export function ProjectMembers({ project, busy, error, status, invite, remove }:
       {!project.participants.length && <Text style={layout.muted}>No other members yet.</Text>}
     </View>
     {project.can_edit && <View style={styles.group}>
-      <Text accessibilityRole="header" style={layout.title}>Pending invitations ({project.pending_participants.length})</Text>
+      <Text accessibilityRole="header" style={layout.pageTitle}>Pending invitations ({project.pending_participants.length})</Text>
       {!project.pending_participants.length && <Text style={layout.muted}>No pending invitations.</Text>}
       {project.pending_participants.map(person => <View key={person.id} style={styles.row}>
         <Text style={[layout.text, styles.name]}>{person.username}</Text>

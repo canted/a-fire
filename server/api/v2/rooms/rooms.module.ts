@@ -27,5 +27,6 @@ import { RoundRuntimeModule } from "../../v1/rounds/runtime/round-templates.modu
   ],
   controllers: [RoomsController],
   providers: [ChatService],
+  exports: [ChatService],
 })
 export class V2RoomsModule {}

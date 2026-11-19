@@ -54,6 +54,7 @@ test("Rounds keeps Start round below the empty state and its back control goes t
   }
   await page.getByRole("button", { name: "Back to Room" }).click();
   await expect(page).toHaveURL(new RegExp(`${chat}$`));
+  await page.getByRole("button", { name: "I’ll explore", exact: true }).click();
   await page.goBack(); await expect(page).toHaveURL(new RegExp(`/app/rooms/${otherRoom.roomId}/chat$`));
   await page.goto(chat);
   await page.getByRole("button", { name: "Open Room details", exact: true }).click();

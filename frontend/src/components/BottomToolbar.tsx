@@ -36,7 +36,7 @@ export function BottomToolbar({ children, audio, presentation = "stacked", leadi
     </View>
     {actions ? <View pointerEvents="box-none" {...(Platform.OS === "web" ? { dataSet: { bottomActions: "true" } } : {})} style={[layout.content, styles.actions]}>
       {leadingAction && <View style={styles.action}>{leadingAction}</View>}
-      <View style={styles.audio}>{player && <View style={[layout.entryFab, styles.audioControl]}>{player}</View>}</View>
+      <View style={styles.audio}>{player && <View style={styles.audioControl}>{player}</View>}</View>
       {trailingAction && <View style={styles.action}>{trailingAction}</View>}
     </View> : presentation === "stacked" && player ? <View style={[layout.content, styles.controls]}>
       {player}
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 12 },
   action: { flexShrink: 0 },
   audio: { flex: 1, minWidth: 0 },
-  audioControl: { alignItems: "center", justifyContent: "center" },
+  audioControl: { width: layout.appBarBack.width, height: layout.appBarBack.height, alignItems: "center", justifyContent: "center", borderRadius: 999, backgroundColor: tokens.surface },
   controls: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },
   controlContent: { flex: 1, minWidth: 0 },
   latest: { alignItems: "center" },

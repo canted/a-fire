@@ -26,7 +26,7 @@ async function fixture(page: Page, { pending = false, empty = false, readOnly = 
 }
 
 for (const first of ["/app/projects", "/app/projects/new", "/app/projects/12"]) {
-  test(`Project introduction is shared when first opened at ${first}`, async ({ page }, info) => {
+  test(`Project introduction is shared when first opened at ${first}`, async ({ page }) => {
     test.setTimeout(45_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await fixture(page);
@@ -41,30 +41,31 @@ for (const first of ["/app/projects", "/app/projects/new", "/app/projects/12"]) 
       await expect(page.getByRole("button", { name: path.endsWith("/new") ? "Create project" : "Back to home", exact: true })).toBeVisible();
       await expect(intro).toBeHidden();
     }
-    await page.getByRole("button", { name: "Project guide", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Follow your progress", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Choose who’s involved", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Share a piece", exact: true })).toBeVisible();
-    if (first === "/app/projects/12" && info.project.name === "ui-chromium") {
-      await page.screenshot({ path: "/private/tmp/afire-project-integrated-tour-mobile.png", fullPage: false });
-    }
-    await page.getByRole("button", { name: "Back", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Choose who’s involved", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Project options", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Choose who’s involved", exact: true })).toBeHidden();
-    await expect(page.getByRole("menuitem", { name: "Project members", exact: true })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.reload();
-    await expect(intro).toBeHidden();
-    await expect(page.getByRole("button", { name: "Project guide", exact: true })).toBeVisible();
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.getByRole("button", { name: "Project guide", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Follow your progress", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "I’ll explore", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Project guide", exact: true })).toBeHidden();
   });
 }
+
+test("Project walkthrough stays open on outside taps and closes with X", async ({ page }, info) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/app/projects/12");
+  await page.getByRole("button", { name: "Show me around", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Follow your progress", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Choose who’s involved", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Share a piece", exact: true })).toBeVisible();
+  if (info.project.name === "ui-chromium") {
+    await page.screenshot({ path: "/private/tmp/afire-project-integrated-tour-mobile.png", fullPage: false });
+  }
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Choose who’s involved", exact: true })).toBeVisible();
+  await page.mouse.click(4, 4);
+  const tip = page.getByRole("dialog", { name: "Choose who’s involved", exact: true });
+  await expect(tip).toBeVisible();
+  await tip.getByRole("button", { name: "Close guide" }).click();
+  await expect(tip).toBeHidden();
+});
 
 test("Project tour skips missing pieces and sharing controls", async ({ page }) => {
   test.setTimeout(30_000);

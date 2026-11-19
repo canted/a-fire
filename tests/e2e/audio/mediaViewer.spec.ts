@@ -15,6 +15,18 @@ for (const width of [390, 1280]) {
     test.setTimeout(90000);
     await page.setViewportSize({ width, height: 660 });
     await observeAudioPlayback(page);
+    await page.addInitScript(() => {
+      const original = AudioContext.prototype.createGain;
+      AudioContext.prototype.createGain = function () {
+        const gain = original.call(this), ramp = gain.gain.linearRampToValueAtTime.bind(gain.gain), context = this;
+        gain.gain.linearRampToValueAtTime = (value, time) => {
+          const state = window as unknown as { audioSeekRamps?: { value: number; duration: number }[] };
+          (state.audioSeekRamps ??= []).push({ value, duration: time - context.currentTime });
+          return ramp(value, time);
+        };
+        return gain;
+      };
+    });
     const fixture = await createUserCommunityFixture({ email: E2E_MEMBER_EMAIL, roomName: `Audio viewer ${randomUUID()}`, skipEmailCleanup: true });
     const user = await prisma.user.findUniqueOrThrow({ where: { id: fixture.userId } });
     const room = await prisma.room.findUniqueOrThrow({ where: { id: fixture.roomId } });
@@ -99,6 +111,13 @@ for (const width of [390, 1280]) {
         expect(sample.transform).not.toBe("none");
       }
 
+      await viewport.click({ position: { x: viewportWidth * 0.6, y: 120 } });
+      await expect.poll(async () => (await audioPlayback(page)).position).toBeGreaterThan(14.3);
+      await expect.poll(async () => (await audioPlayback(page)).paused).toBe(false);
+      await expect.poll(async () => page.evaluate(() => (window as unknown as { audioSeekRamps?: { value: number }[] }).audioSeekRamps?.slice(-2).map(fade => fade.value))).toEqual([0, 1]);
+      const fades = await page.evaluate(() => (window as unknown as { audioSeekRamps: { value: number; duration: number }[] }).audioSeekRamps);
+      expect(fades.slice(-2).map(fade => fade.value)).toEqual([0, 1]);
+      for (const fade of fades.slice(-2)) expect(fade.duration).toBeCloseTo(0.005, 3);
       await page.getByRole("button", { name: /Comment at/ }).click();
       const input = page.getByRole("textbox", { name: "Comment on audio", exact: true });
       await expect(input).toBeFocused();
@@ -111,6 +130,10 @@ for (const width of [390, 1280]) {
       await expect(input).toHaveCount(0);
       await expect.poll(async () => (await (await page.request.get(`${commentPath}?audio_asset_id=${asset.id}`, api)).json()).comments.some((comment: { body: string }) => comment.body === "A persisted timeline reply.")).toBe(true);
       await page.screenshot({ path: testInfo.outputPath(`persisted-audio-${width}.png`) });
+      await viewport.click({ position: { x: viewportWidth * 0.25, y: 120 } });
+      await expect.poll(async () => (await audioPlayback(page)).position).toBeGreaterThan(5.9);
+      await expect.poll(async () => (await audioPlayback(page)).paused).toBe(false);
+      await page.getByLabel("Media viewer", { exact: true }).getByRole("button", { name: "Pause audio", exact: true }).click();
       await close.click();
       // The same entry identity must survive opening the viewer from the session indicator.
       await page.getByRole("button", { name: "Audio paused: Viewer study. Open media viewer", exact: true }).click();

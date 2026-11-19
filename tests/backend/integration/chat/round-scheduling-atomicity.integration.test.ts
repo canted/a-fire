@@ -48,8 +48,8 @@ it.each(["create", "edit", "start"].map(operation => ({ operation })))("commits 
   }
 
   try {
-    await listener.start()
     await prisma.roomMembership.create({ data: { room_id: room.id, user_id: user.id, created_at: now, updated_at: now } })
+    await listener.start()
     await expect(run()).rejects.toThrow("Schedule interrupted")
     if (original) expect(await prisma.round.findUniqueOrThrow({ where: { id: original.id } })).toEqual(original)
     else expect(await prisma.round.count({ where: { room_id: room.id } })).toBe(0)

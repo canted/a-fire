@@ -31,6 +31,7 @@ const mockPrisma = () => {
     findUnique: vi.fn(),
     update: vi.fn(),
   },
+  roomMemberInvitation: { findUnique: vi.fn().mockResolvedValue(null), updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
   roomMembershipReconciliation: { findUnique: vi.fn().mockResolvedValue(null) },
   roomMembership: {
     findFirst: vi.fn(),

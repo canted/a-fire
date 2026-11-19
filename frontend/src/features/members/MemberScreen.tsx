@@ -86,13 +86,14 @@ export function MemberScreen() {
         )}
       {!!profile.projects.length && (
         <View style={styles.group}>
-          <Text accessibilityRole="header" style={layout.text}>
+          <Text accessibilityRole="header" style={[layout.appBarTitle, styles.projectHeading]}>
             Projects
           </Text>
           {profile.projects.map((project) => (
             <Button
               key={project.id}
               emphasis="outline"
+              style={styles.projectLink}
               onPress={() =>
                 navigation.destination(`/app/projects/${project.id}`)
               }
@@ -123,7 +124,7 @@ export function MemberScreen() {
             can_edit: false, can_share: false, submissions: [],
           }}
           contentPresentation={{ id: Number(entry.id), content: entry.content, format: entry.format ?? "mixed_media", format_data: entry.formatData ?? null }}
-          detail={false} projectId="" open={open} onMediaOpen={open}
+          detail={false} unseen={entry.unseenCount > 0} projectId="" open={open} onMediaOpen={open}
           edit={() => {}} share={() => {}} openLink={navigation.destination}
         />;
       })}
@@ -275,4 +276,6 @@ function IntroducePerson({
 const styles = StyleSheet.create({
   content: { paddingTop: 12, gap: 12 },
   group: { gap: 8 },
+  projectHeading: { flex: 0 },
+  projectLink: { alignItems: "flex-start" },
 });

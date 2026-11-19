@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { UserAvatar } from "../../components/UserAvatar";
 import { Link } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { Button } from "../../components/Button";
@@ -14,10 +16,33 @@ export function RoomIdentityChip({ name, avatarUrl, automated = false, onPress, 
   onPress?: () => void;
   accessibilityLabel?: string;
 }) {
+  return <IdentityChip name={name} icon={<RoomIcon name={name} avatarUrl={avatarUrl} size={16} />}
+    trailing={automated && <Icon name="lightningFill" size={12} color={tokens.gray50} />}
+    onPress={onPress} href={href} accessibilityLabel={accessibilityLabel} />;
+}
+
+export function UserIdentityChip({ name, avatarUrl, onRemove }: {
+  name: string;
+  avatarUrl?: string | null;
+  onRemove?: () => void;
+}) {
+  return <IdentityChip name={name} icon={<UserAvatar username={name} avatarUrl={avatarUrl} size={16} />}
+    trailing={onRemove && <Icon name="x" size={12} />} onPress={onRemove}
+    accessibilityLabel={onRemove ? `Remove ${name}` : undefined} />;
+}
+
+function IdentityChip({ name, icon, trailing, onPress, href, accessibilityLabel }: {
+  name: string;
+  icon: ReactNode;
+  trailing?: ReactNode;
+  onPress?: () => void;
+  href?: string;
+  accessibilityLabel?: string;
+}) {
   const content = <View style={styles.content}>
-    <RoomIcon name={name} avatarUrl={avatarUrl} size={16} />
+    {icon}
     <Text numberOfLines={1} style={styles.label}>{name}</Text>
-    {automated && <Icon name="lightningFill" size={12} color={tokens.gray50} />}
+    {trailing}
   </View>;
   const button = <Button size="sm" shape="pill" emphasis="outline" color={tokens.border} style={styles.target}
     accessibilityRole={href ? "link" : undefined} accessibilityLabel={accessibilityLabel} onPress={() => onPress?.()}>{content}</Button>;

@@ -1,7 +1,9 @@
 import type { SessionTransport } from "./transport";
 import type { EntryPreview } from "./roomEntryPreviews";
 export type RoomHome = {
+  unseenPostEntries?: Record<string, number>;
   unseenEntries?: Record<string, number>;
+  unseenEntryAuthors?: Record<string, string>;
   roomId: string;
   members: Array<{ membershipId: string; userId: string; username: string; avatarUrl?: string | null; latestEntry?: EntryPreview | null; recentEntries?: EntryPreview[] }>;
   /** Remove with the remaining legacy publication allocation dependency. */

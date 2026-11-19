@@ -41,6 +41,10 @@ ENV VITE_VAPID_PUBLIC_KEY=$VITE_VAPID_PUBLIC_KEY
 
 RUN pnpm build
 
+# Demo sources are supplied in the build context; only the approved selection ships.
+ARG INCLUDE_DEMO_CONTENT=false
+RUN mkdir -p /app/tmp/demo-content && if [ "$INCLUDE_DEMO_CONTENT" = "true" ]; then test -f /app/tmp/demo-content/manifest.json; fi
+
 FROM deps AS production-deps
 WORKDIR /app
 
@@ -63,6 +67,7 @@ COPY --from=production-deps /app/node_modules /app/node_modules
 COPY --from=build /app/dist /app/dist
 COPY --from=build /app/public /app/public
 COPY --from=build /app/server/prisma /app/server/prisma
+COPY --from=build /app/tmp/demo-content /app/demo-content
 COPY package.json ./
 
 EXPOSE 4000

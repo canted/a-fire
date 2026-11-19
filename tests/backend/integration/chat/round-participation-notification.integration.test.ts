@@ -62,18 +62,20 @@ it("commits Room participation hints atomically and rechecks withdrawal authorit
     expect(await prisma.activityParticipation.findUniqueOrThrow({ where: { id: joined.id } })).toEqual(joined)
     expect(await flush()).toBe(1)
     await prisma.roomMembership.update({ where: { id: membership.id }, data: { disabled: false } })
-    await Promise.all([service.withdrawParticipation(round.id, user.id), service.withdrawParticipation(round.id, user.id)])
+    // Restoring membership adds a Room history refresh independently of withdrawal.
     expect(await flush()).toBe(2)
+    await Promise.all([service.withdrawParticipation(round.id, user.id), service.withdrawParticipation(round.id, user.id)])
+    expect(await flush()).toBe(3)
     expect(await prisma.activityParticipation.findUniqueOrThrow({ where: { id: joined.id } })).toMatchObject({ status: "withdrawn" })
     // Draft cancellation has no published Wall, but still changes the Room list.
     const draft = await prisma.round.update({ where: { id: round.id }, data: { status: "draft" } })
     Object.assign(service, { prisma: failedWithdrawal })
     await expect(service.archive(round.id, user.id)).rejects.toThrow("Withdrawal interrupted")
     expect(await prisma.round.findUniqueOrThrow({ where: { id: round.id } })).toEqual(draft)
-    expect(await flush()).toBe(2)
+    expect(await flush()).toBe(3)
     Object.assign(service, { prisma })
     await Promise.all([service.archive(round.id, user.id), service.archive(round.id, user.id)])
-    expect(await flush()).toBe(3)
+    expect(await flush()).toBe(4)
     expect((await prisma.round.findUniqueOrThrow({ where: { id: round.id } })).status).toBe("cancelled")
     expect(await prisma.roundResult.count({ where: { round_id: round.id } })).toBe(0)
   } finally {

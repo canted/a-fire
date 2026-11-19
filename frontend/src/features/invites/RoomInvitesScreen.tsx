@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import {
   ActivityIndicator,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { Button } from "../../components/Button";
+import { AutocompleteMatch, AutocompletePanel } from "../content/AutocompleteMatch";
+import { UserIdentityChip } from "../rooms/RoomIdentityChip";
 import { Input } from "../../components/Input";
 import { shareAppLink } from "../../lib/shareLink";
 import { useRoomInvites } from "../../hooks/useRoomInvites";
@@ -17,6 +18,7 @@ import type {
   CreateInvitePayload,
 } from "../../lib/api/invites";
 import {
+  validEmail,
   inviteSuggestionLabel,
   inviteDate,
 } from "../../lib/invitePresentation";
@@ -40,22 +42,21 @@ export function RoomInvites({ room }: { room: string }) {
   const [recipient, setRecipient] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
-  const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-  useEffect(() => () => clearTimeout(blurTimer.current), []);
   const [hostEmail, setHostEmail] = useState("");
   const [selected, setSelected] = useState<InviteSuggestionPayload>();
   const query = useRoomInvites(room, selected ? "" : recipient);
   const suggestions = query.suggestions.data?.suggestions.slice(0, 8) ?? [];
   const chooseSuggestion = (person: InviteSuggestionPayload) => {
     setSelected(person);
-    setRecipient(inviteSuggestionLabel(person));
+    setRecipient(person.display_name);
     setSuggestionsOpen(false);
     setActiveSuggestion(-1);
   };
   const [error, setError] = useState<string>();
-  const [message, setMessage] = useState<string>();
+  const [message, setMessage] = useState<{ action: "room" | "host" | "link" | "revoke"; text: string }>();
+  const notice = (action: NonNullable<typeof message>["action"]) => message?.action === action && (
+    <Text role="status" accessibilityLiveRegion="polite" style={styles.notice}>{message.text}</Text>
+  );
   const [copyFeedback, setCopyFeedback] = useState<{
     path: string;
     message: string;
@@ -80,7 +81,7 @@ export function RoomInvites({ room }: { room: string }) {
     setMessage(undefined);
     try {
       await query.createLink();
-      setMessage("Invitation link created. Copy it below to share.");
+      setMessage({ action: "link", text: "Invitation link created. Copy it below to share." });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not create the link.");
     } finally {
@@ -94,7 +95,7 @@ export function RoomInvites({ room }: { room: string }) {
     setMessage(undefined);
     try {
       await query.revoke(id);
-      setMessage("Invitation link revoked.");
+      setMessage({ action: "revoke", text: "Invitation link revoked." });
     } catch {
       setError("Could not revoke this link. Try again.");
     } finally {
@@ -110,10 +111,10 @@ export function RoomInvites({ room }: { room: string }) {
         setRecipient("");
         setSelected(undefined);
         setSuggestionsOpen(false);
-        setMessage("Invitation created. Email delivery is pending.");
+        setMessage({ action: "room", text: "Invitation created. Email delivery is pending." });
       } else {
         setHostEmail("");
-        setMessage("Host invite sent.");
+        setMessage({ action: "host", text: "Host invite sent." });
       }
     } catch (reason) {
       setError(
@@ -144,8 +145,9 @@ export function RoomInvites({ room }: { room: string }) {
         You do not have permission to manage invitations for this Room.
       </Text>
     );
+  const validRecipient = Boolean(selected) || validEmail(recipient);
   const sendRoom = () => {
-    if (!query.busy && recipient.trim())
+    if (validRecipient && !query.busy)
       void send({
         invite_type: "room_invite",
         room_id: room,
@@ -155,7 +157,7 @@ export function RoomInvites({ room }: { room: string }) {
       });
   };
   const sendHost = () => {
-    if (!query.busy && hostEmail.trim())
+    if (!query.busy && validEmail(hostEmail))
       void send({
         invite_type: "new_room_invite",
         room_id: null,
@@ -170,11 +172,6 @@ export function RoomInvites({ room }: { room: string }) {
       {error && (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}
-        </Text>
-      )}
-      {message && (
-        <Text accessibilityLiveRegion="polite" style={styles.helper}>
-          {message}
         </Text>
       )}
       {query.list.data?.permissions.new_room_invite_allowed && (
@@ -192,6 +189,7 @@ export function RoomInvites({ room }: { room: string }) {
               <View style={styles.grow}>
                 <Text style={styles.label}>Email</Text>
                 <Input
+                  style={layout.raisedInput}
                   accessibilityLabel="New Room host email"
                   placeholder="host@example.com"
                   autoCapitalize="none"
@@ -203,106 +201,107 @@ export function RoomInvites({ room }: { room: string }) {
                 />
               </View>
               <Button
-                disabled={query.busy || !hostEmail.trim()}
+                disabled={query.busy || !validEmail(hostEmail)}
                 onPress={sendHost}
               >
                 {query.busy ? "Sending…" : "Send host invite"}
               </Button>
             </View>
+            {notice("host")}
           </View>
         </View>
       )}
       <View style={styles.form}>
-        <Text accessibilityRole="header" style={styles.recent}>Invite with a link</Text>
-        <Text style={styles.description}>Each link admits one person. The first person to verify their email and join claims it. Links expire after three months.</Text>
+        <View>
+          <Text accessibilityRole="header" style={styles.recent}>Invite with a link</Text>
+          <Text style={styles.helper}>For one user.</Text>
+        </View>
         <Button disabled={query.busy || linkBusy} onPress={() => void createLink()}>
           {query.busy ? "Creating…" : "Create invitation link"}
         </Button>
+        {notice("link")}
       </View>
-      <View style={[styles.form, wide && styles.formWide, { zIndex: 2 }]}>
-        <View style={styles.grow}>
-          <Text style={styles.label}>Email or member</Text>
-          <Input
-            accessibilityLabel="Invite email or person"
-            placeholder="name or email"
-            autoCapitalize="none"
-            value={recipient}
-            editable={!query.busy}
-            onFocus={() => {
-              clearTimeout(blurTimer.current);
-              setSuggestionsOpen(true);
-            }}
-            onBlur={() => {
-              blurTimer.current = setTimeout(
-                () => setSuggestionsOpen(false),
-                100,
-              );
-            }}
-            onSubmitEditing={Platform.OS === "web" ? undefined : sendRoom}
-            onKeyPress={(event) => {
-              const key = event.nativeEvent.key;
-              if (key === "Escape") {
-                event.preventDefault();
-                setSuggestionsOpen(false);
-                setActiveSuggestion(-1);
-              } else if (
-                (key === "ArrowDown" || key === "ArrowUp") &&
-                suggestions.length
-              ) {
-                event.preventDefault();
-                setSuggestionsOpen(true);
-                setActiveSuggestion((index) =>
-                  index < 0
-                    ? key === "ArrowDown"
-                      ? 0
-                      : suggestions.length - 1
-                    : (index +
-                        (key === "ArrowDown" ? 1 : -1) +
-                        suggestions.length) %
-                      suggestions.length,
-                );
-              } else if (submitsPlainComposer(event.nativeEvent)) {
-                if (suggestionsOpen && suggestions[activeSuggestion]) {
-                  event.preventDefault();
-                  chooseSuggestion(suggestions[activeSuggestion]);
-                } else if (Platform.OS === "web") {
-                  event.preventDefault();
-                  sendRoom();
-                }
-              }
-            }}
-            onChangeText={(value) => {
-              setRecipient(value);
-              setSelected(undefined);
-              setSuggestionsOpen(true);
-              setActiveSuggestion(-1);
-            }}
-          />
-          {!selected && suggestionsOpen && suggestions.length > 0 && (
-            <View style={styles.suggestions}>
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                style={{ maxHeight: 256 }}
-              >
+      <View style={styles.form}>
+        <View>
+          <Text accessibilityRole="header" style={[styles.recent, styles.fieldHeading]}>Invite by email or member</Text>
+          <View>
+            {!selected && suggestionsOpen && suggestions.length > 0 && (
+              <AutocompletePanel label="People you share a Room with" closeLabel="Close invite suggestions"
+                onClose={() => { setSuggestionsOpen(false); setActiveSuggestion(-1); }}>
                 {suggestions.map((person, index) => (
-                  <Button
-                    key={person.invitee_membership_id}
-                    style={styles.suggestion}
-                    emphasis={activeSuggestion === index ? "outline" : "bare"}
-                    onPress={() => chooseSuggestion(person)}
-                  >
-                    <Text style={styles.suggestionLabel}>
-                      {inviteSuggestionLabel(person)}
-                    </Text>
-                  </Button>
+                  <AutocompleteMatch key={person.invitee_membership_id} person
+                    label={person.display_name} rooms={person.shared_communities} avatarUrl={person.avatar_url}
+                    accessibilityLabel={inviteSuggestionLabel(person)} active={activeSuggestion === index}
+                    onPress={() => chooseSuggestion(person)} />
                 ))}
-              </ScrollView>
-            </View>
-          )}
+              </AutocompletePanel>
+            )}
+            {selected ? (
+              <View style={styles.selectedField}>
+                <UserIdentityChip name={selected.display_name} avatarUrl={selected.avatar_url} onRemove={() => {
+                  if (query.busy) return;
+                  setRecipient("");
+                  setSelected(undefined);
+                  setSuggestionsOpen(true);
+                }} />
+              </View>
+            ) : (
+              <Input
+                autoFocus={suggestionsOpen}
+                style={layout.raisedInput}
+                accessibilityLabel="Invite email or person"
+                placeholder="name or email"
+                autoCapitalize="none"
+                value={recipient}
+                editable={!query.busy}
+                onFocus={() => setSuggestionsOpen(true)}
+                onSubmitEditing={Platform.OS === "web" ? undefined : sendRoom}
+                onKeyPress={(event) => {
+                  const key = event.nativeEvent.key;
+                  if (key === "Escape") {
+                    event.preventDefault();
+                    setSuggestionsOpen(false);
+                    setActiveSuggestion(-1);
+                  } else if (
+                    (key === "ArrowDown" || key === "ArrowUp") &&
+                    suggestions.length
+                  ) {
+                    event.preventDefault();
+                    setSuggestionsOpen(true);
+                    setActiveSuggestion((index) =>
+                      index < 0
+                        ? key === "ArrowDown"
+                          ? 0
+                          : suggestions.length - 1
+                        : (index +
+                            (key === "ArrowDown" ? 1 : -1) +
+                            suggestions.length) %
+                          suggestions.length,
+                    );
+                  } else if (submitsPlainComposer(event.nativeEvent)) {
+                    if (suggestionsOpen && suggestions[activeSuggestion]) {
+                      event.preventDefault();
+                      chooseSuggestion(suggestions[activeSuggestion]);
+                    } else if (Platform.OS === "web") {
+                      event.preventDefault();
+                      sendRoom();
+                    }
+                  }
+                }}
+                onChangeText={(value) => {
+                  setRecipient(value);
+                  setSelected(undefined);
+                  setSuggestionsOpen(true);
+                  setActiveSuggestion(-1);
+                }}
+              />
+            )}
+          </View>
         </View>
-        <Button disabled={query.busy || !recipient.trim()} onPress={sendRoom}>
+        <Button disabled={query.busy || !validRecipient} onPress={sendRoom}>
           {query.busy ? "Sending…" : "Send invite"}
         </Button>
+        {notice("room")}
       </View>
       {query.suggestions.error && (
         <Text style={styles.helper}>
@@ -313,6 +312,7 @@ export function RoomInvites({ room }: { room: string }) {
         <Text accessibilityRole="header" style={styles.recent}>
           Recent invites
         </Text>
+        {notice("revoke")}
         {query.list.isLoading && (
           <ActivityIndicator accessibilityLabel="Loading invitations" />
         )}
@@ -332,9 +332,9 @@ export function RoomInvites({ room }: { room: string }) {
               key={invite.id}
               style={[styles.invite, index > 0 && styles.divider]}
             >
-              <Text style={styles.recipient}>
+              {invite.recipient_user ? <UserIdentityChip name={invite.recipient_label} avatarUrl={invite.recipient_user.avatar_url} /> : <Text style={styles.recipient}>
                 {invite.recipient_label || invite.email || "Invitee"}
-              </Text>
+              </Text>}
               {invite.link_path && <View style={layout.row}>
                 <Button emphasis="link" onPress={() => void copyLink(invite.link_path!)}>Copy link</Button>
                 <Button emphasis="link" disabled={linkBusy} onPress={() => void revokeLink(invite.id)}>
@@ -374,6 +374,7 @@ export function RoomInvites({ room }: { room: string }) {
 }
 const styles = StyleSheet.create({
   target: { minHeight: 48, minWidth: 48 },
+  selectedField: { ...layout.raisedInput, minHeight: 44, justifyContent: "center", paddingHorizontal: 8, borderWidth: 1, borderColor: tokens.border, borderRadius: tokens.radiusField },
   root: { gap: 24 },
   label: {
     fontFamily: "Lato",
@@ -404,26 +405,9 @@ const styles = StyleSheet.create({
   },
   helper: { fontFamily: "Lato", fontSize: 12, color: tokens.inkMuted },
   error: { fontFamily: "Lato", fontSize: 12, color: tokens.danger },
-  suggestions: {
-    position: "absolute",
-    top: "100%",
-    left: 0,
-    right: 0,
-    marginTop: 4,
-    borderWidth: 1,
-    borderColor: tokens.border,
-    borderRadius: tokens.radius,
-    backgroundColor: tokens.raisedSurface,
-    zIndex: 3,
-    boxShadow: "0 8px 24px rgba(26,37,39,0.15)",
-  },
-  suggestion: {
-    alignItems: "flex-start",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  suggestionLabel: { fontFamily: "LatoBold", fontSize: 16, color: tokens.ink },
-  recent: { fontFamily: "BarlowCondensedSemibold", fontSize: 14, color: tokens.ink },
+  fieldHeading: { marginBottom: 8 },
+  notice: { alignSelf: "flex-start", backgroundColor: tokens.invitationMeadowLight, color: tokens.ink, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontFamily: "Lato", fontSize: 14 },
+  recent: { fontFamily: "Lato", fontSize: 16, color: tokens.ink },
   invite: { paddingVertical: 12, gap: 4 },
   divider: { borderTopWidth: 1, borderTopColor: tokens.border },
   recipient: { fontFamily: "LatoBold", fontSize: 16, color: tokens.ink },

@@ -49,7 +49,7 @@ test("one session player continues across shared content, Chat, Home and history
     const card = page.getByLabel("Discussion and replies", { exact: true });
     await expect(card).toBeVisible();
     await card.getByRole("button", { name: "Play audio", exact: true }).click();
-    const widget = page.getByTestId("audio-player-widget");
+    const widget = page.getByTestId("audio-session-indicator");
     const position = () => page.evaluate(() => {
       const playing = (window as PlaybackWindow).__playbackProbe.instances.filter(audio => !audio.paused);
       return (playing[0] ?? (window as PlaybackWindow).__playbackProbe.selected)?.currentTime ?? 0;
@@ -84,12 +84,13 @@ test("one session player continues across shared content, Chat, Home and history
     await assertDockedPlayer(page);
     expect(await position()).toBeGreaterThan(startedAt);
     expect((await transport()).paused).toBe(false);
-    // Home supplies the full session controls; composers use the compact indicator.
+    // Every page uses the session indicator; transport controls live in the media viewer.
     await page.getByRole("button", { name: "Back to home", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
     await expect(widget).toBeVisible();
-    await widget.getByRole("button", { name: "Pause audio", exact: true }).click();
-    await expect(widget.getByRole("button", { name: "Play audio", exact: true })).toBeVisible();
+    await widget.getByRole("button", { name: "Now playing: Window melody. Open media viewer", exact: true }).click();
+    await page.getByRole("button", { name: "Pause audio", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Play audio", exact: true })).toBeVisible();
     await expect.poll(async () => (await transport()).paused).toBe(true);
     const pausedAt = (await transport()).position;
     // The icon updates optimistically; the media pause event supplies its final position.
@@ -97,7 +98,7 @@ test("one session player continues across shared content, Chat, Home and history
     await page.waitForTimeout(500);
     expect(await transport()).toEqual({ paused: true, position: pausedAt });
     expect(await position()).toBe(pausedAt);
-    await widget.getByRole("button", { name: "Play audio", exact: true }).click();
+    await page.getByRole("button", { name: "Play audio", exact: true }).click();
     // Each playback attempt reauthorizes its source and may replace the media element.
     await expect.poll(() => page.evaluate(() => {
       const probe = (window as PlaybackWindow).__playbackProbe;
@@ -108,8 +109,10 @@ test("one session player continues across shared content, Chat, Home and history
     expect((await transport()).paused).toBe(false);
     await expect.poll(async () => (await transport()).position).toBeGreaterThan(pausedAt);
     await expect.poll(position).toBeGreaterThan(pausedAt);
-    await widget.getByRole("button", { name: "Close audio", exact: true }).click();
-    await expect(widget).toHaveCount(0);
+    await page.getByRole("button", { name: "Pause audio", exact: true }).click();
+    await expect.poll(async () => (await transport()).paused).toBe(true);
+    await page.getByRole("button", { name: "Close media viewer", exact: true }).click();
+    await expect(widget.getByRole("button", { name: "Audio paused: Window melody. Open media viewer", exact: true })).toBeVisible();
   } finally {
     await prisma.audioAsset.delete({ where: { id: asset.id } });
     await prisma.activeStorageBlob.delete({ where: { id: blob.id } });
@@ -118,24 +121,19 @@ test("one session player continues across shared content, Chat, Home and history
 });
 
 async function assertDockedPlayer(page: Page) {
-  const full = page.getByTestId("audio-player-widget");
-  const compact = page.getByRole("button", { name: "Now playing: Window melody. Open media viewer", exact: true });
-  const control = full.or(compact);
+  const control = page.getByRole("button", { name: "Now playing: Window melody. Open media viewer", exact: true });
   await expect(control).toHaveCount(1);
   await expect(control).toBeInViewport({ ratio: 1 });
-  const bounds = (await control.boundingBox())!;
-  expect(bounds.height).toBeGreaterThanOrEqual(44);
-  if (await full.count()) {
-    await expect(full.getByRole("button", { name: "Pause audio", exact: true })).toBeVisible();
-    expect(bounds.width).toBeGreaterThanOrEqual(200);
-  } else {
+  await expect(async () => {
+    const bounds = (await control.boundingBox())!;
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    expect(bounds.width).toBeGreaterThanOrEqual(44);
     const input = page.locator("#viewport-toolbar:visible").getByRole("textbox");
     if (await input.count()) {
       await expect(input).toBeVisible();
       expect(bounds.x + bounds.width).toBeLessThanOrEqual((await input.boundingBox())!.x);
     } else {
-      // Room home places the same compact player between its floating actions.
       await expect(page.locator('[data-bottom-actions]').getByRole("button", { name: "Now playing: Window melody. Open media viewer", exact: true })).toBeVisible();
     }
-  }
+  }).toPass({ timeout: 5_000 });
 }

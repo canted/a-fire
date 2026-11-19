@@ -26,12 +26,4 @@ export const styles = StyleSheet.create({
     paddingVertical: 7.68,
     lineHeight: 24,
   },
-  suggestions: {
-    maxHeight: 240,
-    borderTopWidth: 1,
-    borderTopColor: tokens.muted,
-    paddingVertical: 4,
-  },
-  suggestion: { alignItems: "flex-start", minHeight: 48 },
-  selected: { backgroundColor: tokens.surface },
 });

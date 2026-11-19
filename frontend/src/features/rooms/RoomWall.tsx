@@ -39,7 +39,7 @@ export function RoomWall({ roomId, members, emptyMessage, onOpenEntry, onOpenFee
     {empty && <Text style={layout.muted}>{emptyMessage}</Text>}
     {Array.from({ length: Math.ceil(members.length / 2) }, (_, row) => <View key={members[row * 2].id} style={styles.row}>
       {members.slice(row * 2, row * 2 + 2).map(member => <View key={member.id} style={styles.member} {...{ dataSet: { roomGuideTarget: "member" } }}>
-        {member.available ? <WallMember artist={member.name} avatarUrl={member.avatarUrl} slots={member.slots}
+        {member.available ? <WallMember artist={member.name} avatarUrl={member.avatarUrl} slots={member.slots} earlierUnseenCount={member.earlierUnseenCount}
           onOpenMember={roomId && member.userId ? () => navigation.destination(`/app/rooms/${roomId}/members/${member.userId}`) : undefined}
           onOpenEntry={onOpenEntry} onOpenFeedback={onOpenFeedback}
           onActions={member.userId && member.userId === String(identity.query.data?.user.id)

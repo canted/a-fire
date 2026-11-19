@@ -114,3 +114,17 @@ it.each([undefined, 'Daily Sketches'])('opens the authorized project from wall o
   expect(wallActions.navigate).toHaveBeenCalledWith('/app/projects/2/entries/9');
   wallActions.source = false;
 });
+
+
+it.each([undefined, 0, 3])('keeps All notices available with global count %s', async (count) => {
+  const open = vi.fn();
+  const query = { home: { data: { roomId: "7", members: [] } }, room: {}, rounds: {}, current: [], participation: false, position: { data: 0 } } as any;
+  const host = document.createElement("div"); root = createRoot(host);
+  await act(async () => root!.render(createElement(RoomHome, { query, openEntry: vi.fn(), openHistory: vi.fn(), onAllNotices: open, unseenCount: count })));
+  const link = [...host.querySelectorAll("button")].find(button => button.textContent?.includes("All notices"));
+  expect(link).toBeDefined();
+  expect(link!.textContent).toBe(count ? `All notices${count}` : "All notices");
+  await act(async () => link!.click());
+  expect(open).toHaveBeenCalledOnce();
+  expect(host.textContent).not.toContain("unseen replies");
+});

@@ -1,4 +1,4 @@
-import { DemoAccessService } from "../../../demo/demo-access.service"
+import { ApplicationPolicyModule } from "../../../runtime/application-policy"
 import { PasskeysController } from "./passkeys.controller"
 import { PasskeysService, PasskeyRateLimit } from "./passkeys.service"
 import { Module } from "@nestjs/common"
@@ -11,9 +11,9 @@ import { MailerModule } from "../../../mailer/mailer.module"
 import { NotificationActivityModule } from "../../../notifications/notification-activity.module"
 
 @Module({
-  imports: [PrismaModule, MailerModule, NotificationActivityModule],
+  imports: [ApplicationPolicyModule, PrismaModule, MailerModule, NotificationActivityModule],
   controllers: [AuthController, PasskeysController],
-  providers: [DemoAccessService, PasskeysService, PasskeyRateLimit, AuthService, AuthGuard, MediaAuthGuard],
-  exports: [DemoAccessService, AuthService, AuthGuard, MediaAuthGuard],
+  providers: [PasskeysService, PasskeyRateLimit, AuthService, AuthGuard, MediaAuthGuard],
+  exports: [AuthService, AuthGuard, MediaAuthGuard],
 })
 export class AuthModule {}

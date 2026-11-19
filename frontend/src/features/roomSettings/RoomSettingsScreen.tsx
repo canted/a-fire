@@ -145,9 +145,9 @@ export function RoomSettingsScreen() {
                   Retry members
                 </Button>
               )}
+              <View>
               {query.members.data?.members.map((member) => (
-                <View key={member.id} style={layout.section}>
-                  <View style={styles.identity}>
+                  <View key={member.id} style={[styles.identity, styles.memberRow]}>
                     <ObjectIdentity icon={iconSize => <UserAvatar
                       username={member.display_username}
                       avatarUrl={member.display_avatar_url || member.avatar_url}
@@ -180,8 +180,8 @@ export function RoomSettingsScreen() {
                       </Button>
                     )}
                   </View>
-                </View>
               ))}
+              </View>
             </View>
             <View style={styles.panel}>
               <Text accessibilityRole="header" style={styles.panelTitle}>
@@ -327,36 +327,32 @@ export function RoomSettingsScreen() {
                         No notification deliveries found.
                       </Text>
                     )}
-                  {!query.deliveries.error &&
-                    query.deliveries.data?.items.map((delivery) => (
-                      <View key={delivery.id} style={layout.section}>
-                        <Text style={layout.text}>
-                          {delivery.user_name} · {delivery.state}
+                  {!query.deliveries.error && <View>
+                    {query.deliveries.data?.items.map((delivery, index) => {
+                      const content = <>
+                        <View style={styles.deliveryHeading}>
+                          <Text style={styles.deliveryName}>{delivery.user_name}</Text>
+                          <Text style={styles.deliveryState}>{delivery.state}</Text>
+                        </View>
+                        <Text style={[styles.deliverySubject, delivery.link_path && styles.deliveryLink]}>
+                          {delivery.link_label}
                         </Text>
-                        <Text style={layout.muted}>
-                          {new Date(delivery.created_at).toLocaleString()} ·{" "}
-                          {delivery.content_seen ? "Seen" : "Not seen"}
+                        <Text style={styles.hint}>
+                          {new Date(delivery.created_at).toLocaleString()} · {delivery.content_seen ? "Seen" : "Not seen"}
                         </Text>
-                        {delivery.link_path ? (
-                          <Button
-                            style={styles.target}
-                            emphasis="link"
-                            onPress={() => {
-                              void links.open(delivery.link_path);
-                            }}
-                          >
-                            {delivery.link_label}
-                          </Button>
-                        ) : (
-                          <Text style={layout.text}>{delivery.link_label}</Text>
-                        )}
-                        {(delivery.skip_reason || delivery.last_error) && (
-                          <Text style={layout.muted}>
-                            {delivery.skip_reason || delivery.last_error}
-                          </Text>
-                        )}
-                      </View>
-                    ))}
+                        {(delivery.skip_reason || delivery.last_error) && <Text style={styles.hint}>
+                          {delivery.skip_reason || delivery.last_error}
+                        </Text>}
+                      </>;
+                      const rowStyle = [styles.deliveryRow, index > 0 && styles.deliveryDivider];
+                      return delivery.link_path ? (
+                        <Button key={delivery.id} emphasis="bare" style={rowStyle}
+                          onPress={() => void links.open(delivery.link_path)}>
+                          {content}
+                        </Button>
+                      ) : <View key={delivery.id} style={rowStyle}>{content}</View>;
+                    })}
+                  </View>}
                   {links.error && (
                     <Text accessibilityRole="alert" style={layout.text}>
                       {links.error}
@@ -518,6 +514,7 @@ export function RoomSettingsScreen() {
             {query.room.data?.name || "Room"}.
           </Text>
           <Input
+            style={layout.raisedInput}
             accessibilityLabel="Type Room name to confirm deletion"
             placeholder={query.room.data?.name || "Room"}
             value={confirmation}
@@ -642,7 +639,7 @@ function RoomAccessSettings({ query, run }: FormProps) {
   const [value, setValue] = useState<RoomPorosity>(query.room.data!.porosity);
   return <View style={styles.panel}>
     <Text accessibilityRole="header" style={styles.panelTitle}>Room access</Text>
-    <Select label="Room access" value={value} disabled={query.busy}
+    <Select style={layout.raisedInput} label="Room access" value={value} disabled={query.busy}
       options={[{ value: "open", label: "Open" }, { value: "masked", label: "Visit only" }, { value: "closed", label: "Knock only" }]}
       onValueChange={setValue} />
     <Text style={layout.muted}>{value === "closed"
@@ -686,6 +683,7 @@ function RoomIdentitySettings({ query, run }: FormProps) {
     <View style={styles.panel}>
       <Text style={layout.text}>Room name</Text>
       <Input
+        style={layout.raisedInput}
         accessibilityLabel="Room name"
         placeholder="Room name"
         value={name}
@@ -774,7 +772,7 @@ function ReplySettings({
       <Text accessibilityRole="header" style={styles.panelTitle}>
         Reply settings
       </Text>
-      <Select
+      <Select style={layout.raisedInput}
         label="Reply style"
         value={value.replyMode}
         options={[
@@ -812,7 +810,7 @@ function ReplySettings({
             ))}
           </View>
           <Text style={layout.text}>Idea guidance</Text>
-          <Select
+          <Select style={layout.raisedInput}
             label="Idea replies"
             value={value.defaultIdeaGuidance}
             options={IDEA_GUIDANCE_VALUES.map((guidance) => ({
@@ -866,6 +864,7 @@ function FirstEntryPrompts({ query, run }: FormProps) {
     <View style={styles.panel}>
       <Text style={layout.text}>Room prompt</Text>
       <Input
+        style={layout.raisedInput}
         testID="room-first-post-prompt"
         accessibilityLabel="Room first entry prompt"
         placeholder={query.prompts.data!.default_prompt}
@@ -881,6 +880,7 @@ function FirstEntryPrompts({ query, run }: FormProps) {
         <View key={member.id} style={styles.promptField}>
           <Text style={layout.text}>{member.display_username}</Text>
           <Input
+            style={layout.raisedInput}
             testID={`member-prompt-${member.display_username}`}
             accessibilityLabel={`First post prompt for ${member.display_username}`}
             placeholder={fallback}
@@ -920,6 +920,14 @@ function FirstEntryPrompts({ query, run }: FormProps) {
   );
 }
 const styles = StyleSheet.create({
+  memberRow: { minHeight: 48 },
+  deliveryRow: { minHeight: 44, alignItems: "stretch", paddingHorizontal: 0, paddingVertical: 8, borderRadius: 0 },
+  deliveryDivider: { borderTopWidth: 1, borderTopColor: tokens.border },
+  deliveryHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 },
+  deliveryName: { flexShrink: 1, fontFamily: "LatoBold", fontSize: 15, color: tokens.ink },
+  deliveryState: { fontFamily: "LatoBold", fontSize: 12, textTransform: "capitalize", color: tokens.inkMuted },
+  deliverySubject: { fontFamily: "Lato", fontSize: 14, lineHeight: 20, color: tokens.ink },
+  deliveryLink: { textDecorationLine: "underline" },
   hint: { fontFamily: "Lato", fontSize: 12, color: tokens.inkMuted },
   panel: {
     paddingHorizontal: 16,

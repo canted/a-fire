@@ -134,7 +134,7 @@ export function RoundResultView({
                 {...(Platform.OS === "web" ? { tabIndex: -1 } : {})}
                 accessibilityRole="header"
                 aria-level={Platform.OS === "web" ? 2 : undefined}
-                style={[page ? layout.appBarTitle : layout.title, layout.grow, styles.headingTitle]}
+                style={[page ? layout.appBarTitle : layout.pageTitle, layout.grow, styles.headingTitle]}
               >
                 {wall?.title || "Round history"}
               </Heading>

@@ -63,6 +63,11 @@ export class UnseenContentService {
     return (await this.collectCounts(userId, communityId)).overall
   }
 
+  async countWithReplyIdsForUser(userId: number) {
+    const counts = await this.collectCounts(userId)
+    return { ...counts.overall, replyIdsByEntry: counts.replyIdsByEntry }
+  }
+
   async countForUserWithRooms(userId: number, roomIds: number[]) {
     return this.collectCounts(userId, undefined, roomIds)
   }
@@ -71,12 +76,31 @@ export class UnseenContentService {
     return (await this.collectCounts(userId, roomId)).byEntry
   }
 
+  async countRoomActivity(userId: number, roomId: number) {
+    const counts = await this.collectCounts(userId, roomId)
+    return { entries: counts.byEntry, posts: counts.postsByEntry }
+  }
+
+  /** Called after Room authorization; resolve only published entries in that Room. */
+  async roomEntryAuthors(roomId: number, entryIds: number[]) {
+    if (!entryIds.length) return {}
+    const entries = await this.prisma.entry.findMany({
+      where: { id: { in: entryIds }, room_id: roomId, status: "published" },
+      select: { id: true, user_id: true },
+    })
+    return Object.fromEntries(entries.filter(entry => entry.user_id != null).map(entry => [String(entry.id), String(entry.user_id)]))
+  }
+
   private async collectCounts(userId: number, communityId?: number, roomIds: number[] = []) {
     const entryNotices = new Map<number, Set<string>>()
+    const unseenPosts = new Set<number>()
+    const replyIdsByEntry = new Map<number, Set<number>>()
     const rooms = new Map(roomIds.map(id => [id, { entries: 0, replies: new Set<string>() }]))
     const finish = (posts: number, replies: number) => ({
+      postsByEntry: new Map([...unseenPosts].map(id => [id, 1])),
       byEntry: new Map([...entryNotices].map(([id, notices]) => [id, notices.size])),
       overall: { total: posts + replies, entries: posts, replies },
+      replyIdsByEntry: Object.fromEntries([...replyIdsByEntry].map(([id, ids]) => [String(id), [...ids]])),
       byRoom: new Map([...rooms].map(([id, count]) => [id, { total: count.entries + count.replies.size, entries: count.entries, replies: count.replies.size }])),
     })
     if (!userId) return finish(0, 0)
@@ -105,8 +129,17 @@ export class UnseenContentService {
           const notices = entryNotices.get(entryId) ?? new Set<string>()
           notices.add(replyKey ?? notice.id)
           entryNotices.set(entryId, notices)
+          if (notice.notificationEvent.eventType === "post_created") unseenPosts.add(entryId)
         }
-        if (replyKey) unseenReplies.add(replyKey)
+        if (replyKey) {
+          unseenReplies.add(replyKey)
+          const replyId = Number(notice.notificationEvent.replyId)
+          if (entryId > 0 && Number.isSafeInteger(replyId) && replyId > 0) {
+            const ids = replyIdsByEntry.get(entryId) ?? new Set<number>()
+            ids.add(replyId)
+            replyIdsByEntry.set(entryId, ids)
+          }
+        }
         else posts += 1
         const roomId = roomByItem.get(notice.id)
         const room = roomId == null ? undefined : rooms.get(roomId)

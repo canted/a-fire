@@ -75,9 +75,10 @@ function activityTime(value?: string) {
 }
 
 /** All Home Room tiles compete on activity recency; content type grants no priority. */
-export function homeRoomHighlights(data: Pick<HomeSnapshot, "rounds" | "recentRooms" | "recentFeedback">) {
+export function homeRoomHighlights(data: Pick<HomeSnapshot, "rounds" | "recentRooms" | "recentFeedback">, invitations?: { count: number; activityAt?: string }) {
   const tasks = homeRoomTasks(data);
   const items = [
+    ...(invitations?.count ? [{ kind: "invitations" as const, key: "room-invitations", activityAt: invitations.activityAt, count: invitations.count }] : []),
     ...(data.recentFeedback ? [{ kind: "feedback" as const, key: `reply-${data.recentFeedback.replyId}`, activityAt: data.recentFeedback.activityAt, feedback: data.recentFeedback }] : []),
     ...tasks.map(task => ({ kind: "round" as const, key: task.key, activityAt: task.activityAt, task })),
     ...data.recentRooms.filter(room => {

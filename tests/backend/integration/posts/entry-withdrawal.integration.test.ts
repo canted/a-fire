@@ -35,6 +35,12 @@ it.each([false, true])("withdraws Room copies with current authority, retained c
     await prisma.roomMembership.updateMany({ where: { room_id: room.id, user_id: author }, data: { disabled: true } })
     await expect(withdraw(entry.id, author)).rejects.toThrow("Members only")
     await prisma.roomMembership.updateMany({ where: { room_id: room.id, user_id: author }, data: { disabled: false } })
+    // Drain the independent member-rejoined history notification.
+    const setupSentinel = Number.MAX_SAFE_INTEGER - room.id + 1
+    await prisma.$queryRaw`SELECT pg_notify('afire_room_changes', ${String(setupSentinel)})::text`
+    await vi.waitFor(() => expect(hints).toContain(setupSentinel))
+    expect(hints.filter(id => id === room.id)).toEqual([room.id])
+    hints.length = 0
     const failed = prisma.$extends({ query: { entry: { async update({ args, query }) { await query(args); throw new Error("Withdrawal interrupted") } } } })
     Object.assign(service, { prisma: failed })
     await expect(withdraw(entry.id, author)).rejects.toThrow("Withdrawal interrupted")

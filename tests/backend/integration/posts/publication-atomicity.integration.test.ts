@@ -149,6 +149,11 @@ it.each([
     }
     const validFeedback = [{ ...sharedFeedback[0], content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "mention", attrs: { targetType: "user", targetId: String(user.id), label: "Publisher", href: "/app/note/2147483647", avatarUrl: "/private-image" } }] }] } }]
     await prisma.entry.update({ where: { id: draft.id }, data: { shared_feedback: validFeedback } })
+    // Drain committed setup/history changes before testing publication rollback.
+    const setupSentinel = Number.MAX_SAFE_INTEGER - room.id + 1
+    await prisma.$queryRaw`SELECT pg_notify('afire_room_changes', ${String(setupSentinel)})::text`
+    await vi.waitFor(() => expect(hints).toContain(setupSentinel))
+    hints.length = 0
     await expect(service.publish(draft.id, user.id)).rejects.toThrow("Publication interrupted")
     expect((await prisma.entry.findUniqueOrThrow({ where: { id: draft.id } })).shared_feedback).toEqual(validFeedback)
     expect(await prisma.entry.findUnique({ where: { id: draft.id } })).toMatchObject({ status: "draft", published_at: null })

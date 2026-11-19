@@ -10,6 +10,7 @@ vi.mock("../../../../frontend/node_modules/react-native", async () => {
   };
 });
 vi.mock("../../../../frontend/src/components/Fire", () => ({ Fire: () => null }));
+vi.mock("../../../../frontend/src/components/Icon", () => ({ Icon: () => null }));
 vi.mock("../../../../frontend/src/components/Button", async () => {
   const { createElement: element } = await import("../../../../frontend/node_modules/react/index.js");
   return { Button: ({ children, ref, disabled, onPress }: any) => element("button", { ref, disabled, onClick: onPress }, children) };

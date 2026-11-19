@@ -6,6 +6,7 @@ import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { IoAdapter } from "@nestjs/platform-socket.io";
 import { PrismaService } from "@server/prisma/prisma.service";
+import { ApplicationPolicy } from "@server/runtime/application-policy";
 import { AuthService } from "@server/api/v1/auth/auth.service";
 import { BoardsDetailService } from "@server/api/v1/boards/boards.detail.service";
 import { UploadsService } from "@server/api/v1/uploads/uploads.service";
@@ -29,6 +30,7 @@ describe("realtime integration", () => {
       providers: [
         PrismaService,
         AuthService,
+        ApplicationPolicy,
         BoardsDetailService,
         RoomAccessService,
         { provide: RoundLifecycleService, useValue: { reconcileCircle: async () => undefined } },

@@ -1,3 +1,4 @@
+import { notificationEventTitle } from "../../../notifications/notification-event-title"
 import { Inject, Injectable } from "@nestjs/common"
 import type { Prisma } from "@prisma/client"
 import { PrismaService } from "../../../prisma/prisma.service"
@@ -19,6 +20,8 @@ type NotificationDeliveryRow = Prisma.NotificationPushDeliveryGetPayload<{
     notification_event: {
       select: {
         id: true
+        actor: { select: { username: true } },
+        room: { select: { name: true, porosity: true } },
         event_type: true
         entry_id: true
         payload: true
@@ -79,6 +82,8 @@ export class RoomNotificationDeliveriesService {
         notification_event: {
           select: {
             id: true,
+            actor: { select: { username: true } },
+            room: { select: { name: true, porosity: true } },
             event_type: true,
             entry_id: true,
             payload: true,
@@ -161,6 +166,8 @@ export class RoomNotificationDeliveriesService {
     const replyId = this.replyIdFor(payload, event.target_path)
     const replyIdNumber = this.numberId(replyId)
     const postId = this.postIdFor(event.entry_id, event.target_path)
+    const actorName = event.event_type.startsWith("chat_") && event.room?.porosity !== "open"
+      ? "Someone" : event.actor?.username || "Someone"
     const linkPath = this.deliveryLinkPath(event.target_path, postId, replyId)
     const viewState = postId ? context.viewStatesByUserAndPost.get(`${Number(delivery.user_id ?? 0)}:${postId}`) ?? null : null
     const post = postId ? context.postsByPostId.get(postId) ?? null : null
@@ -182,7 +189,7 @@ export class RoomNotificationDeliveriesService {
       entry_id: postId,
       reply_id: replyId,
       link_path: linkPath,
-      link_label: replyId ? `Reply ${replyId}` : postId ? `Post ${postId}` : `Event ${Number(event.id ?? 0)}`,
+      link_label: notificationEventTitle(event, actorName, delivery.user?.username || "the recipient"),
       content_seen: this.contentSeenForDelivery({ entry: post, reply, replyId: replyIdNumber, viewState }),
     }
   }

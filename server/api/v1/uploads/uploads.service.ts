@@ -1,3 +1,4 @@
+import { ApplicationPolicy } from "../../../runtime/application-policy"
 import { roomEntryRoomId } from "../entries/room-entry-scope"
 import { UPLOAD_ORPHAN_PURGE_QUEUE } from "../../../queue/queue-names"
 import { lockActiveRoom } from "../rooms/room-membership-transaction"
@@ -32,6 +33,7 @@ const DEFAULT_VIDEO_UPLOAD_MAX_BYTES = 100 * 1024 * 1024
 
 @Injectable()
 export class UploadsService {
+  @Inject(ApplicationPolicy) private readonly policy: ApplicationPolicy = new ApplicationPolicy()
   @Inject(PrismaService)
   private readonly prisma!: PrismaService
 
@@ -112,10 +114,12 @@ export class UploadsService {
       return this.prisma.$transaction(tx => this.copyContentSnapshot(userId, source, targetPostId, content, formatData, tx), { timeout: 30_000, maxWait: 10_000 })
     }
     const db = transaction
-    if (!(await this.canAccessAttachment(userId, { record_type: source.sourceType, record_id: source.sourceId, name: "snapshot" }))) throw new NotFoundException("Source not found")
+    // Authorization shares the copy transaction: it sees its drafts and cannot
+    // borrow a second connection while concurrent copies hold the pool.
+    if (!(await this.canAccessAttachment(userId, { record_type: source.sourceType, record_id: source.sourceId, name: "snapshot" }, db))) throw new NotFoundException("Source not found")
     const target = await db.entry.findUnique({ where: { id: targetPostId } })
-    const ownFeedbackDraft = target && isProjectEntry(target) && target.creation_origin === "project_feedback" && target.status === "draft" && target.user_id === userId && await canViewProject(this.prisma, target.project_id!, userId)
-    if (!target || (!ownFeedbackDraft && !(await canManageEntryDraft(this.prisma, this.circleAccess, target, userId)))) throw new ForbiddenException("Forbidden")
+    const ownFeedbackDraft = target && isProjectEntry(target) && target.creation_origin === "project_feedback" && target.status === "draft" && target.user_id === userId && await canViewProject(db, target.project_id!, userId)
+    if (!target || (!ownFeedbackDraft && !(await canManageEntryDraft(db, this.circleAccess, target, userId)))) throw new ForbiddenException("Forbidden")
     const normalizedContent = normalizePrivateUploadUrls(content).value
     const normalizedFormatData = normalizePrivateUploadUrls(formatData).value
     const references = snapshotReferences([normalizedContent, normalizedFormatData])
@@ -168,10 +172,11 @@ export class UploadsService {
     return { content: rewriteSnapshotMedia(normalizedContent, audioMap, videoMap), formatData: rewriteSnapshotMedia(normalizedFormatData, audioMap, videoMap) }
   }
 
-  async createUpload(userId: number, file: Express.Multer.File, target: UploadTarget, metadataInput: UploadMetadataInput = {}, transaction?: Prisma.TransactionClient) {
+  async createUpload(userId: number, file: Express.Multer.File, target: UploadTarget, metadataInput: UploadMetadataInput = {}, transaction?: Prisma.TransactionClient, processing: "queued" | "caller" = "queued") {
     if (!file) throw new BadRequestException("file is required")
 
     await this.verifyAccess(userId, target)
+    await this.policy.assertUpload(this.prisma, userId, file.buffer.length)
     this.assertSupportedUploadType(file)
 
     const metadata = await this.buildMetadata(metadataInput, file)
@@ -203,8 +208,11 @@ export class UploadsService {
 
       if (file.mimetype?.startsWith("audio/")) {
         const audioAsset = await this.createAudioAsset(userId, blob.id, file, target, tx)
-        if (target.chat_message_id || transaction) await this.boss.enqueueInTransaction(tx, "uploads.audio", { audioAssetId: audioAsset.id })
-        else await this.boss.enqueue("uploads.audio", { audioAssetId: audioAsset.id })
+        // Provisioning can own processing synchronously before exposing its generation.
+        if (processing === "queued") {
+          if (target.chat_message_id || transaction) await this.boss.enqueueInTransaction(tx, "uploads.audio", { audioAssetId: audioAsset.id })
+          else await this.boss.enqueue("uploads.audio", { audioAssetId: audioAsset.id })
+        }
         return {
           ...payload,
           audio_asset: {
@@ -346,6 +354,7 @@ export class UploadsService {
     if (!file) throw new BadRequestException("file is required")
 
     await this.verifyAttachmentAccess(userId, normalizedTarget)
+    await this.policy.assertUpload(this.prisma, userId, file.buffer.length)
 
     const image = await validateImageUpload(file)
     file.mimetype = image.contentType
@@ -647,14 +656,15 @@ export class UploadsService {
   private async canAccessAttachment(
     userId: number,
     attachment: { record_type: string; record_id: number; name: string },
+    database: Prisma.TransactionClient = this.prisma,
   ) {
     switch (attachment.record_type) {
       case "Post":
-        return this.canAccessPostImage(userId, attachment.record_id)
+        return this.canAccessPostImage(userId, attachment.record_id, database)
       case "Reply":
-        return this.canAccessReplyImage(userId, attachment.record_id)
+        return this.canAccessReplyImage(userId, attachment.record_id, database)
       case "ChatMessage":
-        return this.canAccessChatMessageMedia(userId, attachment.record_id)
+        return this.canAccessChatMessageMedia(userId, attachment.record_id, database)
       case "Page":
       case "Note":
         return this.canAccessPageImage(userId, attachment.record_id)
@@ -673,49 +683,49 @@ export class UploadsService {
     }
   }
 
-  private async canAccessPostImage(userId: number, postId: number) {
-    const post = await this.prisma.entry.findUnique({
+  private async canAccessPostImage(userId: number, postId: number, database: Prisma.TransactionClient = this.prisma) {
+    const post = await database.entry.findUnique({
       where: { id: postId },
     })
     if (!post) return false
     if (post.status === "deleted") return false
-    if (isProjectEntry(post)) return canReadProjectEntry(this.prisma, post, userId)
+    if (isProjectEntry(post)) return canReadProjectEntry(database, post, userId)
     if (post.status !== "published") {
       return (
-        (await canManageEntryDraft(this.prisma, this.circleAccess, post, userId)) ||
-        (await canReadRoundDraft(this.prisma, this.circleAccess, post, userId))
+        (await canManageEntryDraft(database, this.circleAccess, post, userId)) ||
+        (await canReadRoundDraft(database, this.circleAccess, post, userId))
       )
     }
 
     const communityId = roomEntryRoomId(post)
     if (!communityId) return this.toNumber(post.user_id) === userId
-    const access = await this.circleAccess.resolve(communityId, userId)
-    return (access?.kind === "member" && post.creation_origin !== "chat_attachment") || (access && await this.circleAccess.canReadPublishedPostWithRoomHistory(post, access))
+    const access = await this.circleAccess.resolve(communityId, userId, new Date(), database)
+    return (access?.kind === "member" && post.creation_origin !== "chat_attachment") || (access && await this.circleAccess.canReadPublishedPostWithRoomHistory(post, access, database))
   }
 
-  private async canAccessReplyImage(userId: number, replyId: number) {
-    const reply = await this.prisma.reply.findUnique({
+  private async canAccessReplyImage(userId: number, replyId: number, database: Prisma.TransactionClient = this.prisma) {
+    const reply = await database.reply.findUnique({
       where: { id: replyId },
       include: { entry: true, chat_message: true },
     })
     if (!reply) return false
     if (reply.status === "deleted" || reply.entry?.status === "deleted") return false
-    if (reply.status !== "published") return canEditEntryReply(this.circleAccess, reply, userId)
-    if (reply.chat_message) return this.circleAccess.canReadPublishedChatMessage(reply.chat_message.id, userId)
+    if (reply.status !== "published") return canEditEntryReply(this.circleAccess, reply, userId, database)
+    if (reply.chat_message) return this.circleAccess.canReadPublishedChatMessage(reply.chat_message.id, userId, new Date(), database)
 
     const communityId = reply.entry ? roomEntryRoomId(reply.entry) : null
     if (!communityId) return this.toNumber(reply.user_id) === userId
-    const access = await this.circleAccess.resolve(communityId, userId)
-    return (access?.kind === "member" && reply.entry?.creation_origin !== "chat_attachment") || (access && reply.entry !== null && await this.circleAccess.canReadPublishedPostWithRoomHistory(reply.entry, access))
+    const access = await this.circleAccess.resolve(communityId, userId, new Date(), database)
+    return (access?.kind === "member" && reply.entry?.creation_origin !== "chat_attachment") || (access && reply.entry !== null && await this.circleAccess.canReadPublishedPostWithRoomHistory(reply.entry, access, database))
   }
 
-  private async canAccessChatMessageMedia(userId: number, messageId: number) {
-    const message = await this.prisma.chatMessage.findUnique({ where: { id: messageId } })
+  private async canAccessChatMessageMedia(userId: number, messageId: number, database: Prisma.TransactionClient = this.prisma) {
+    const message = await database.chatMessage.findUnique({ where: { id: messageId } })
     if (!message) return false
     if (message.status === "draft") {
-      return message.author_id === userId && (await this.circleAccess.resolve(message.room_id, userId))?.kind === "member"
+      return message.author_id === userId && (await this.circleAccess.resolve(message.room_id, userId, new Date(), database))?.kind === "member"
     }
-    return this.circleAccess.canReadPublishedChatMessage(message.id, userId)
+    return this.circleAccess.canReadPublishedChatMessage(message.id, userId, new Date(), database)
   }
 
   private async canAccessPageImage(userId: number, pageId: number) {

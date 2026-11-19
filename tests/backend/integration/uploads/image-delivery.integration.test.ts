@@ -14,6 +14,7 @@ import { VideoAssetsService } from "@server/api/v1/video-assets/video-assets.ser
 import { RoomAccessService } from "@server/api/v1/rooms/room-access.service"
 import { AuthService } from "@server/api/v1/auth/auth.service"
 import { NotificationActivityService } from "@server/notifications/notification-activity.service"
+import { ApplicationPolicyModule } from "@server/runtime/application-policy"
 import { PrismaService } from "@server/prisma/prisma.service"
 import { BossService } from "@server/queue/boss.service"
 import { StorageService } from "@server/storage/storage.service"
@@ -77,7 +78,7 @@ describe("image delivery over real HTTP", () => {
     }
     prisma.$transaction.mockImplementation(async (operation: (transaction: typeof prisma) => Promise<unknown>) => operation(prisma))
     class TestModule {}
-    Module({ controllers: [UploadsController, VideoAssetsController, ImageUploadController], providers: [
+    Module({ imports: [ApplicationPolicyModule], controllers: [UploadsController, VideoAssetsController, ImageUploadController], providers: [
       UploadsService, VideoAssetsService, RoomAccessService, ImageVariantsService,
       { provide: PrismaService, useValue: prisma }, { provide: StorageService, useValue: storage },
       { provide: BossService, useValue: { enqueue: vi.fn() } },

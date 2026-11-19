@@ -25,6 +25,13 @@ export const tokens = {
   "coolStrong": "#23b2c7",
   "radiusActionSquare": 12,
   "bright": "#fccd61",
+  "invitationMeadowLight": "#d9f1cf",
+  "invitationMeadowGreen": "#79bf91",
+  "invitationLeafGreen": "#8fcf9d",
+  "invitationCitron": "#e5e9a1",
+  "invitationSeafoam": "#8bd3bd",
+  "invitationLime": "#cee797",
+  "brightSoft": "#e9c059",
   "fire": "#ff981a",
   "cool": "#52bfdb",
   "coolPale": "#9de1ea",
@@ -57,5 +64,7 @@ export const tokens = {
   "gap": 24,
   "section": 48,
   "bodySize": 16,
+  "brandSize": 64,
+  "brandLineHeight": 80,
   "titleSize": 30
 } as const;

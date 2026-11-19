@@ -15,7 +15,8 @@ import { client, onSessionChange } from "../lib/api";
 import { sessionStorage } from "../lib/sessionStorage";
 import { cable } from "../lib/cable";
 import { acceptInvite } from "../lib/api/authInvite";
-import { sessionSubject } from "../lib/api/transport";
+import { requestEmailSignIn } from "../lib/api/emailSignIn";
+import { sessionIsRestricted, sessionSubject } from "../lib/api/transport";
 import { syncAnalyticsIdentity, trackScreen } from "../lib/analytics";
 import { sessionReturnPath } from "../lib/roomLinks";
 import { clearRoomArrivals, rememberInviteAcceptance } from "../lib/roomOnboarding";
@@ -23,6 +24,7 @@ import { clearRoomArrivals, rememberInviteAcceptance } from "../lib/roomOnboardi
 type Session = {
   ready: boolean;
   signedIn: boolean;
+  restricted?: boolean;
   error: string | null;
   epoch: number;
   draftScope: object;
@@ -64,11 +66,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const read = async (changed = false, returnTo?: string) => {
       try {
         const stored = await sessionStorage.read();
-        if (active) syncAnalyticsIdentity(sessionSubject(stored));
+        if (active) syncAnalyticsIdentity(sessionSubject(stored), !sessionIsRestricted(stored));
         if (active)
           setSession((previous) => ({
             ready: true,
             signedIn: Boolean(stored),
+            restricted: sessionIsRestricted(stored),
             error: null,
             epoch: previous.epoch + (changed ? 1 : 0),
             draftScope,
@@ -136,8 +139,7 @@ export function useSession() {
 export function useAuthentication() {
   const request = useSWRMutation(
     "request-otp",
-    (_, { arg }: { arg: { email: string; invitation?: string } }) =>
-      client.post<void>("/v1/auth/request_otp", arg),
+    (_, { arg }: { arg: { email: string; invitation?: string } }) => requestEmailSignIn(client, sessionStorage, arg),
   );
   const verify = useSWRMutation(
     "verify-otp",

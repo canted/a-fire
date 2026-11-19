@@ -344,7 +344,7 @@ function NoteEditing({
           )}
           {linkedNode && (
             <View style={layout.section}>
-              <Text accessibilityRole="header" style={layout.title}>
+              <Text accessibilityRole="header" style={layout.pageTitle}>
                 Linked content
               </Text>
               <DocumentContent

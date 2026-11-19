@@ -1,3 +1,4 @@
+import { prepareMemberInvitation } from "./room-member-invitations"
 import { activateRoomMembership } from "./room-membership"
 import { withActiveRoomTransaction } from "./room-membership-transaction"
 import { activeRoomVisit, grantRoomVisit } from "./room-visit-lease"
@@ -150,36 +151,12 @@ export class RoomRelationshipsService {
           updated_at: now,
         },
       })
-      const invitations = await Promise.all(
-        inviteeMemberships.map((membership) =>
-          transaction.roomMemberInvitation.create({
-            data: {
-              room_id: circle.id,
-              user_id: membership.user_id,
-              invited_by_id: userId,
-              status: "pending",
-              created_at: now,
-              updated_at: now,
-            },
-          }),
-        ),
-      )
+      const invitations = []
+      for (const membership of inviteeMemberships) {
+        invitations.push(await prepareMemberInvitation(transaction, this.boss, circle.id, membership.user_id, userId, now))
+      }
       return { room: circle, invitations }
     })
-
-    await Promise.all(
-      created.invitations.map((invitation) =>
-        this.notifyCircleEvent(
-          "circle_member_invited",
-          userId,
-          created.room.id,
-          invitation.user_id,
-          { invitation_id: invitation.id },
-          `/app/rooms/${created.room.id}`,
-          now,
-        ),
-      ),
-    )
 
     return {
       room: {
@@ -282,36 +259,7 @@ export class RoomRelationshipsService {
         select: { id: true },
       })
       if (currentMember) throw new BadRequestException("User is already a member")
-      const existing = await transaction.roomMemberInvitation.findUnique({
-        where: { room_id_user_id: { room_id: circleId, user_id: targetUserId } },
-      })
-      const changed = existing
-        ? await transaction.roomMemberInvitation.update({
-            where: { id: existing.id },
-            data: { status: "pending", invited_by_id: inviterId, responded_at: null, updated_at: now },
-            include: { user: true, invited_by: true },
-          })
-        : await transaction.roomMemberInvitation.create({
-            data: {
-              room_id: circleId,
-              user_id: targetUserId,
-              invited_by_id: inviterId,
-              status: "pending",
-              created_at: now,
-              updated_at: now,
-            },
-            include: { user: true, invited_by: true },
-          })
-      await this.notifyCircleEvent(
-        "circle_member_invited",
-        inviterId,
-        circleId,
-        targetUserId,
-        { invitation_id: changed.id },
-        `/app/rooms/${circleId}`,
-        now,
-        transaction,
-      )
+      const changed = await prepareMemberInvitation(transaction, this.boss, circleId, targetUserId, inviterId, now)
       return changed
     })
     return { invitation: await this.serializeInvitation(invitation) }

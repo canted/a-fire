@@ -8,7 +8,7 @@ async function contentBoundaries(page: Page) {
   return page.locator('[data-visual-viewport-scrollable]:visible').evaluate(shell =>
     [...shell.querySelectorAll<HTMLElement>('div')].filter(element => {
       const style = getComputedStyle(element), box = element.getBoundingClientRect();
-      return style.maxWidth === '760px' && style.paddingLeft === '12px' && box.height > 0;
+      return !element.closest('#viewport-toolbar, #floating-viewport-toolbar') && style.maxWidth === '760px' && style.paddingLeft === '12px' && box.height > 0;
     }).map(element => {
       const box = element.getBoundingClientRect(), style = getComputedStyle(element);
       return { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight), width: box.width };
@@ -64,7 +64,7 @@ test('asymmetric safe areas apply once to shared header, content and composer', 
   expect(values.length).toBeGreaterThanOrEqual(2);
   for (const value of values) { expect(value.left).toBe(30); expect(value.right).toBe(346); }
   const send = (await page.getByRole('button', { name: 'Send', exact: true }).boundingBox())!;
-  expect(844 - send.y - send.height).toBeGreaterThanOrEqual(54);
+  expect(844 - send.y - send.height).toBeCloseTo(36, 0); // 34px device inset plus the centered icon’s 2px clearance.
 });
 
 async function composerGeometry(page: Page) {
@@ -96,7 +96,7 @@ for (const width of [390, 1280]) test(`Project floating action leaves content ed
     };
   });
   expect(geometry.scrollBottom).toBe(844);
-  expect(geometry.bottom - geometry.buttonBottom).toBe(34 + 24); // Simulated bottom safe area plus the floating-control inset.
+  expect(geometry.bottom - geometry.buttonBottom).toBe(34); // The larger of the device safe area and 24px control inset applies once.
   expect(geometry.safeAreaCover).toBe('none'); // No generated pseudo-element covers the page edge.
   await add.click();
   await expect(page).toHaveURL(/\/app\/projects\/42\/entries\/new/);
@@ -126,7 +126,7 @@ for (const width of [320, 390]) test(`Chat and reply toolbars keep safe-area and
         const geometry = await composerGeometry(page);
         expect(geometry.sendWidth).toBeGreaterThanOrEqual(44);
         expect(geometry.sendHeight).toBeGreaterThanOrEqual(44);
-        expect(geometry.bottom).toBeCloseTo(keyboard ? 536 : safeArea ? 790 : 808, 0);
+        expect(geometry.bottom).toBeCloseTo(keyboard ? 540 : safeArea ? 810 : 820, 0);
         expect(geometry.inputBottom).toBeLessThanOrEqual(geometry.bottom);
         // Reply attachments reduce text width, so wrapping can change its centered baseline.
         // Both composers keep the input inside the same keyboard/safe-area dock.

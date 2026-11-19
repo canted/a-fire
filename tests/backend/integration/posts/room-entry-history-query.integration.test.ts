@@ -14,7 +14,13 @@ it("bounds history independently per Room/member and uses the history index for 
   const users = await Promise.all([0, 1, 2, 3].map(index => prisma.user.create({ data: { email: `${crypto.randomUUID()}@bounded-history.test`, username: `Member ${index}`, created_at: now, updated_at: now } })))
   const projects = await Promise.all(users.map(user => prisma.project.create({ data: { owner_id: user.id, name: "Private", created_at: now, updated_at: now } })))
   const sources = await Promise.all(users.map((user, index) => prisma.entry.create({ data: { user_id: user.id, project_id: projects[index].id, creation_origin: "project_material", status: "published", created_at: now, updated_at: now } })))
+  const avatarBlobs: number[] = []
   try {
+    for (let version = 0; version < 2; version++) {
+      const blob = await prisma.activeStorageBlob.create({ data: { key: crypto.randomUUID(), filename: "avatar.png", content_type: "image/png", byte_size: 1, checksum: "test", service_name: "test", created_at: now } })
+      avatarBlobs.push(blob.id)
+      await prisma.activeStorageAttachment.create({ data: { record_type: "User", record_id: users[1].id, name: "avatar", blob_id: blob.id, created_at: new Date(now.getTime() + version) } })
+    }
     for (const [index, user] of users.slice(0, 2).entries()) {
       const sourceId = sources[index].id
       await prisma.entry.createMany({ data: Array.from({ length: 10000 }, (_, index) => ({
@@ -49,7 +55,7 @@ it("bounds history independently per Room/member and uses the history index for 
     await prisma.reply.createMany({ data: ["draft", "deleted"].map(status => ({ entry_id: firstPost, user_id: users[0].id, status, created_at: now, updated_at: now })) })
     const summaries = await roomReplySummaries(prisma, [firstPost, secondPost])
     expect(summaries).toEqual([
-      { entry_id: firstPost, reply_count: 80n, participants: users.slice(0, 3).map(user => ({ id: user.id, username: user.username })) },
+      { entry_id: firstPost, reply_count: 80n, participants: users.slice(0, 3).map(user => ({ id: user.id, username: user.username, avatar_url: user.id === users[1].id ? `/api/v1/uploads/${avatarBlobs[1]}/variants/avatarStripe40` : null })) },
       { entry_id: secondPost, reply_count: 0n, participants: [] },
     ])
     expect(await roomReplySummaries(prisma, [])).toEqual([])
@@ -77,6 +83,8 @@ it("bounds history independently per Room/member and uses the history index for 
     expect(historyScans.length).toBeGreaterThan(0)
     for (const scan of historyScans) expect(Number(scan["Actual Rows"])).toBeLessThanOrEqual(3)
   } finally {
+    await prisma.activeStorageAttachment.deleteMany({ where: { blob_id: { in: avatarBlobs } } })
+    await prisma.activeStorageBlob.deleteMany({ where: { id: { in: avatarBlobs } } })
     await prisma.reply.deleteMany({ where: { entry: { room_id: room.id } } })
     await prisma.entry.deleteMany({ where: { room_id: { in: [room.id, otherRoom.id] } } })
     await prisma.entry.deleteMany({ where: { id: { in: sources.map(source => source.id) } } })

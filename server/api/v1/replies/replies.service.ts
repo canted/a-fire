@@ -511,7 +511,8 @@ export class RepliesService {
       : null
 
     const displayUsername = membership?.username_override || reply.user?.username
-    const displayAvatarUrl = membership ? await identityImageUrl(this.prisma, "User", this.toNumber(membership.user_id)) : null
+    const avatarUrl = reply.user ? await identityImageUrl(this.prisma, "User", this.toNumber(reply.user.id)) : null
+    const displayAvatarUrl = avatarUrl
 
     const reflectionMap = new Map<number, ReflectionPayload>()
     reflections.forEach((reflection) => {
@@ -544,7 +545,7 @@ export class RepliesService {
         ? {
             id: this.toNumber(reply.user.id),
             username: reply.user.username,
-            avatar_url: null,
+            avatar_url: avatarUrl,
             display_username: displayUsername,
             display_avatar_url: displayAvatarUrl,
           }

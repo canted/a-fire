@@ -121,7 +121,7 @@ export async function canReadContentNotice(
     if (!invitation || invitation.user_id !== userId || invitation.room.deleted_at ||
       (event.room_id != null && event.room_id !== invitation.room_id)) return false
     const pathRoom = event.target_path?.match(/\/(?:circles|rooms)\/([^/?#]+)/i)?.[1]
-    if (pathRoom !== undefined && positiveId(pathRoom) !== invitation.room_id) return false
+    if (event.target_path !== "/app/rooms/all?invitations=1" && pathRoom !== undefined && positiveId(pathRoom) !== invitation.room_id) return false
     if (invitation.status === "pending") return true
     if (invitation.status !== "accepted") return false
     return (await access.resolve(invitation.room_id, userId!, new Date(), database))?.kind === "member"

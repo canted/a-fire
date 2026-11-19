@@ -26,6 +26,3 @@ export const Calibration: Story = { args: { sources: [{ id: "calibration", title
 export const Empty: Story = { args: { sources: [] } };
 export const Loading: Story = { decorators: [(Story) => <SWRConfig value={{ isPaused: () => true }}><Story /></SWRConfig>] };
 export const Unavailable: Story = { args: { sources: [{ id: "missing", title: "Missing recording", url: "/storybook/audio/missing.wav" }] } };
-
-import notes from "../../../.storybook/waveformLab/SpectralWaveformLab.md?raw";
-export const ExperimentNotes: Story = { render: () => <article style={{ padding: 24, maxWidth: 900 }}><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", font: "inherit", lineHeight: 1.6 }}>{notes}</pre></article> };

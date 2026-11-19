@@ -13,6 +13,10 @@
   --font-heading-weight: 500;
   --font-body: "Lato", sans-serif;
 
+  /* Public a fire wordmark size; body mentions are not wordmarks. */
+  --text-size-brand: 4rem;
+  --text-line-brand: 5rem;
+
   --text-size-2xs: 0.75rem;
   --text-size-xs: 0.8125rem;
   --text-size-sm: 0.875rem;
@@ -101,6 +105,15 @@
   --color-gray-50: #808080;
   --color-gray-medium: #b5b5b5;
   --color-bright: #fccd61;
+  /* Invitation gradient studies keep onboarding's warm yellow distinctive. */
+  --color-invitation-meadow-light: #d9f1cf;
+  --color-invitation-meadow-green: #79bf91;
+  --color-invitation-leaf-green: #8fcf9d;
+  --color-invitation-citron: #e5e9a1;
+  --color-invitation-seafoam: #8bd3bd;
+  --color-invitation-lime: #cee797;
+  /* Softer foreground for introductory text on dark surfaces. */
+  --color-bright-soft: #e9c059;
   --color-warning: #f5b41a;
   --color-warning-dark: #ff990b;
   --color-fire: #ff981a;

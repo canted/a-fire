@@ -78,7 +78,7 @@ test.describe("invited member onboarding (Playwright)", () => {
       await invitee.page.reload();
       await expect(invitee.page.getByRole("button", { name: "Add entry", exact: true })).toBeVisible();
       await expect(invitee.page.getByRole("heading", { name: /^Welcome to / })).toHaveCount(0);
-      await expect(invitee.page.getByRole("button", { name: "Room guide", exact: true })).toBeVisible();
+      await expect(invitee.page.getByRole("button", { name: "Room guide", exact: true })).toBeHidden();
     } finally {
       await invitee.context.close();
     }

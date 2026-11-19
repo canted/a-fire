@@ -7,6 +7,7 @@ const playback = vi.hoisted(() => ({
   duration: 169,
   play: vi.fn(),
   pause: vi.fn(),
+  seek: vi.fn(),
 }));
 
 vi.mock("../../../../frontend/node_modules/react-native", () => {
@@ -41,7 +42,7 @@ vi.mock("../../../../frontend/node_modules/react-native", () => {
   };
 });
 vi.mock("../../../../frontend/src/hooks/useReducedMotion", () => ({ useReducedMotion: () => false }));
-vi.mock("../../../../frontend/src/features/content/AudioTimelineViewport", () => ({ AudioTimelineViewport: ({ children }: { children: (width: number) => import("react").ReactNode }) => createElement('div', null, children(800)) }));
+vi.mock("../../../../frontend/src/features/content/AudioTimelineViewport", () => ({ AudioTimelineViewport: ({ children, onSeek, disabled }: any) => createElement('div', { 'data-timeline-disabled': String(disabled) }, createElement('button', { 'aria-label': 'Test seek', disabled, onClick: () => onSeek(42) }), children(800)) }));
 vi.mock("../../../../frontend/node_modules/expo", () => ({
   useEvent: vi.fn(),
 }));
@@ -109,6 +110,7 @@ afterEach(async () => {
   playback.targetId = null;
   playback.playing = false;
   playback.position = 0;
+  playback.duration = 169;
   vi.clearAllMocks();
 });
 
@@ -173,9 +175,9 @@ it("keeps the preview play cue and duration in the same top-left row without a n
   const time = Array.from(container.querySelectorAll("span")).find(
     (e) => e.textContent === "2:49",
   )!;
-  expect(cue.parentElement!.parentElement).toBe(time.parentElement);
-  expect(time.parentElement!.style.top).toBe("8px");
-  expect(time.parentElement!.style.left).toBe("8px");
+  expect(cue.parentElement!.parentElement).toBe(time.parentElement!.parentElement);
+  expect(time.parentElement!.parentElement!.style.top).toBe("8px");
+  expect(time.parentElement!.parentElement!.style.left).toBe("8px");
   expect(time.style.bottom).toBe("");
   expect(container.querySelectorAll("button")).toHaveLength(0);
   expect(cue.parentElement!.getAttribute("aria-hidden")).toBe("true");
@@ -189,7 +191,7 @@ it("keeps the preview play cue and duration in the same top-left row without a n
   const interactiveTime = Array.from(container.querySelectorAll("span")).find(
     (e) => e.textContent === "2:49",
   )!;
-  expect(interactiveTime.parentElement!.style.top).toBe("8px");
+  expect(interactiveTime.parentElement!.parentElement!.style.top).toBe("8px");
 });
 
 it("does not nest a loading playback button inside a clickable document preview", async () => {
@@ -244,4 +246,48 @@ it('retains the entry playback context independently of the asset storage source
   }))));
   await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Play audio"]')!.click());
   expect(playback.play).toHaveBeenCalledWith('1', expect.objectContaining({ entryId: 42 }));
+});
+
+it('holds the first paused seek locally until explicit play', async () => {
+  const container = document.createElement('div'); root = createRoot(container);
+  await act(async () => root!.render(createElement(AudioMedia, {
+    asset: { id: 1, processing_status: 'ready', duration_ms: 169000 }, source: { uri: '/audio' }, expanded: true, seconds: 12,
+  })));
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Test seek"]')!.click());
+  expect(playback.play).not.toHaveBeenCalled(); expect(playback.seek).not.toHaveBeenCalled();
+  expect(container.textContent).toContain('0:42');
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Play audio"]')!.click());
+  expect(playback.play).toHaveBeenCalledWith('1', expect.objectContaining({ startAt: 42 }));
+});
+
+it('disables the timeline while the current track plays', async () => {
+  const container = document.createElement('div'); root = createRoot(container); playback.targetId = '1'; playback.playing = true;
+  await act(async () => root!.render(createElement(AudioMedia, {
+    asset: { id: 1, processing_status: 'ready', duration_ms: 169000 }, source: { uri: '/audio' }, expanded: true,
+  })));
+  expect(container.querySelector('[data-timeline-disabled]')?.getAttribute('data-timeline-disabled')).toBe('true');
+  expect(container.querySelector<HTMLButtonElement>('[aria-label="Test seek"]')!.disabled).toBe(true);
+});
+
+it('keeps an already selected paused track paused while seeking and resumes at that position', async () => {
+  const container = document.createElement('div'); root = createRoot(container); playback.targetId = '1'; playback.position = 10;
+  const props = { asset: { id: 1, processing_status: 'ready', duration_ms: 169000 }, source: { uri: '/audio' }, expanded: true, seconds: 12 };
+  await act(async () => root!.render(createElement(AudioMedia, props)));
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Test seek"]')!.click());
+  expect(playback.seek).toHaveBeenCalledWith(42); expect(playback.play).not.toHaveBeenCalled();
+  playback.position = 42;
+  await act(async () => root!.render(createElement(AudioMedia, props)));
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Play audio"]')!.click());
+  expect(playback.play).toHaveBeenCalledWith('1', expect.objectContaining({ startAt: 42 }));
+});
+
+it('uses known asset duration while selected playback metadata is not loaded', async () => {
+  const container = document.createElement('div'); root = createRoot(container);
+  playback.targetId = '1'; playback.duration = 0;
+  await act(async () => root!.render(createElement(AudioMedia, {
+    asset: { id: 1, processing_status: 'ready', duration_ms: 169000 }, source: { uri: '/audio' }, expanded: true,
+  })));
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Test seek"]')!.click());
+  expect(playback.seek).toHaveBeenCalledWith(42);
+  expect(playback.play).not.toHaveBeenCalled();
 });

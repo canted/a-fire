@@ -25,7 +25,7 @@ export type RoomMemberPreview = {
   latestEntry?: {
     id: string
     createdAt?: string
-    savedResponses?: Array<{ id: string; entryId: string; author: string; text: string; savedAt: string; sourceTitle: string }>
+    savedResponses?: Array<{ id: string; entryId: string; author: string; authorAvatarUrl?: string | null; text: string; savedAt: string; sourceTitle: string }>
     replyParticipants?: Array<{ id: number; username: string; avatar_url?: string | null }>
     content: unknown
     format: EntryFormat

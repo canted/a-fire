@@ -200,7 +200,7 @@
 
 .ProseMirror .tiptap-audio-timestamp__time,
 .tiptap .tiptap-audio-timestamp__time {
-  color: var(--color-ink-muted);
+  color: var(--color-ink);
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace);
   font-size: 0.75rem;
   font-weight: 700;
@@ -454,4 +454,11 @@
   height: 0.85rem;
   border-radius: 9999px;
   background: var(--tt-bg-color);
+}
+
+/* Audio links remain legible when mixed into reply text, not only as separate blocks. */
+.ProseMirror .tiptap-audio-timestamp,
+.tiptap .tiptap-audio-timestamp {
+  border-color: var(--color-gray-medium);
+  background: var(--color-gray-light);
 }

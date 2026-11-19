@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import useSWRMutation from "swr/mutation";
 import { client } from "../lib/api";
-import type { Tokens } from "../lib/api/transport";
+import { sessionSubject, type Tokens } from "../lib/api/transport";
 import { takeDemoLinkSecret, clearDemoLinkSecret } from "../lib/demoLink";
 import { hasClientBuildReloadBlockers } from "../lib/clientBuildReloadBlockers";
 import { hasPendingScopedDrafts } from "../lib/scopedDrafts";
@@ -24,9 +24,10 @@ export function useDemoAccess() {
   }, [router]);
   const mutation = useSWRMutation("demo-access", async () => {
     if (hasClientBuildReloadBlockers() || hasPendingScopedDrafts(cache)) throw new Error("Finish saving your work before switching to the demo.");
-    const tokens = await client.post<Tokens & { redirect: string }>("/v1/demo/exchange", { secret: secret.current });
+    const tokens = await client.post<Tokens & { redirect: string }>("/v1/demo/exchange", { secret: secret.current }, { authentication: "public" });
     if (hasClientBuildReloadBlockers() || hasPendingScopedDrafts(cache)) throw new Error("Finish saving your work before switching to the demo.");
     if (!tokens.accessToken || !tokens.refreshToken || !/^\/app\/rooms\/\d+$/.test(tokens.redirect)) throw new Error("Could not open this demo. Try the original link again.");
+    router.setParams({ demoNext: tokens.redirect, demoUser: sessionSubject(tokens) ?? "" });
     await client.setSession(tokens);
     secret.current = "";
     clearDemoLinkSecret();

@@ -1,11 +1,12 @@
+import { identityImageUrls } from "../uploads/identity-images"
 import type { Prisma } from "@prisma/client"
 
-type ReplySummary = { entry_id: number; reply_count: bigint; participants: Array<{ id: number; username: string }> }
+type ReplySummary = { entry_id: number; reply_count: bigint; participants: Array<{ id: number; username: string; avatar_url?: string | null }> }
 
 /** Counts stay exact; at most three distinct identities cross the database boundary per Entry. */
 export async function roomReplySummaries(database: Pick<Prisma.TransactionClient, "$queryRaw">, postIds: number[]): Promise<ReplySummary[]> {
   if (!postIds.length) return []
-  return database.$queryRaw<ReplySummary[]>`
+  const summaries = await database.$queryRaw<ReplySummary[]>`
     SELECT entries.id AS entry_id,
       (SELECT count(*) FROM replies WHERE entry_id = entries.id AND status = 'published') AS reply_count,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('id', people.id, 'username', people.username) ORDER BY people.first_reply)
@@ -17,6 +18,8 @@ export async function roomReplySummaries(database: Pick<Prisma.TransactionClient
           ORDER BY min(replies.id), users.id LIMIT 3
         ) AS people), '[]'::jsonb) AS participants
     FROM unnest(${postIds}::integer[]) AS entries(id)`
+  const avatars = await identityImageUrls(database, "User", summaries.flatMap(summary => summary.participants.map(person => person.id)))
+  return summaries.map(summary => ({ ...summary, participants: summary.participants.map(person => ({ ...person, avatar_url: avatars.get(person.id) ?? null })) }))
 }
 
 /** One aggregate row per Entry; historical publication timestamps fall back per reply. */

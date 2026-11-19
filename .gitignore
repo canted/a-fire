@@ -44,7 +44,7 @@
 /config/master.key
 
 /node_modules
-/frontend/node_modules/
+/frontend/node_modules
 /frontend/.expo/
 /frontend/dist/
 /frontend/ios/

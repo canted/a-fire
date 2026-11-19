@@ -577,7 +577,7 @@ for (const width of [390, 1280]) {
       entries: [{ id: '301', createdAt: '2026-11-10', content, format: 'mixed_media', formatData: { title: 'Quiet work' }, replyCount: 3 }], pagination: { page: 1, perPage: 20, nextPage: null },
     } }));
     await page.goto('/app/rooms/7');
-    await expect(page.getByRole('button', { name: '1 other unseen', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '1 unseen reply', exact: true })).toBeVisible();
     await page.getByRole('button', { name: "View Mira's Room profile", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/rooms\/7\/members\/2$/);
     const card = page.locator('[id="entry-301"]');
@@ -589,7 +589,7 @@ for (const width of [390, 1280]) {
     await card.getByRole('button', { name: 'Open entry', exact: true }).click();
     await expect(page).toHaveURL(/\/app\/entries\/301$/);
     await page.goto('/app/rooms/7');
-    const earlier = page.getByRole('button', { name: '1 other unseen', exact: true });
+    const earlier = page.getByRole('button', { name: '1 unseen reply', exact: true });
     await expect(earlier.locator('div[aria-label]')).toHaveCount(0);
     await earlier.click();
     await expect(page).toHaveURL(/\/app\/entries\/302$/);
@@ -619,16 +619,16 @@ test('the first return to Room home never flashes a stale unread badge during a 
     await route.fulfill({ json: { total: 0, entries: 0, replies: 0 } });
   });
   await page.goto('/app/rooms/7');
-  await page.getByRole('button', { name: '1 other unseen', exact: true }).click();
+  await page.getByRole('button', { name: '1 unseen reply', exact: true }).click();
   await expect.poll(() => read).toBe(true);
   // Wait for cache invalidation to start its deliberately blocked refresh.
   await expect(page.getByRole('button', { name: 'Back to room', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Back to room', exact: true }).click();
   await expect(page).toHaveURL(/\/app\/rooms\/7$/);
-  expect(await page.getByRole('button', { name: '1 other unseen', exact: true }).count()).toBe(0);
+  expect(await page.getByRole('button', { name: '1 unseen reply', exact: true }).count()).toBe(0);
   release();
   await expect(page.getByRole('button', { name: 'Chat', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '1 other unseen', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '1 unseen reply', exact: true })).toHaveCount(0);
 });
 
 for (const firstUnseen of [143, 91]) {
@@ -718,9 +718,13 @@ for (const surface of ['chat', 'reply'] as const) {
         entry: { id: 301, status: 'published', room_id: 7, room: { id: 7, name: 'Lanterns' }, user: { id: 2, username: 'Mira' }, content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Quiet work.' }] }] }, format: 'mixed_media', format_data: {}, viewer_access: { kind: 'member', can_write: true, can_reply: true } },
         replies: { data: [], pagination: { page: 1, per_page: 50, next_page: null } },
       } }));
-      await page.goto(surface === 'chat' ? '/app/rooms/7/chat' : '/app/entries/301');
+      await page.goto(surface === 'chat' ? '/app/rooms/7/chat' : '/app/entries/301', { waitUntil: "domcontentloaded" });
       const input = page.getByRole('textbox', { name: surface === 'chat' ? 'Message Lanterns' : 'Reply', exact: true });
       await expect(input).toBeVisible();
+      await input.click();
+      const timeline = page.getByLabel(surface === 'chat' ? 'Lanterns chat messages' : 'Discussion and replies', { exact: true });
+      await timeline.dispatchEvent('scroll');
+      await expect(input).toBeFocused();
       const original = 'The room is quiet.';
       await input.fill(original);
       await input.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(4, 4));
@@ -745,3 +749,28 @@ for (const surface of ['chat', 'reply'] as const) {
     });
   }
 }
+
+test("Room walkthrough keeps its heading on one line at phone width", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await roomFixtures(page, false, "1");
+  await page.goto("/app/rooms/7");
+  await page.getByRole("button", { name: "Show me around" }).click();
+  const tip = page.getByRole("dialog", { name: "Everyone has a place" });
+  const heading = tip.getByRole("heading");
+  await expect(heading).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const lineCount = await heading.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return new Set(Array.from(range.getClientRects(), rect => rect.top)).size;
+  });
+  expect(lineCount).toBe(1);
+  await page.mouse.click(4, 4);
+  await expect(tip).toBeVisible();
+  await tip.getByRole("button", { name: "Close guide" }).click();
+  await expect(tip).toBeHidden();
+  await expect(page.getByRole("button", { name: "Room guide" })).toHaveCount(0);
+  await page.goto("/app/rooms/8");
+  await expect(page.getByRole("heading", { name: "Small Hours", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show me around" })).toHaveCount(0);
+});

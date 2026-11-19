@@ -11,3 +11,5 @@ A Fire application code is released under the root MIT license. Dependencies and
 - The retained Expo template notice is in `frontend/LICENSE`.
 
 Storybook audio and image fixtures in this public snapshot are synthetic test signals and color fields. They do not contain the private development recordings or photographs. The calibration video is a generated FFmpeg test pattern. Asset filenames retained for fixture compatibility do not identify the content of these synthetic replacements.
+
+The README waveform is a static visualization measured from the first 25 seconds of The Mizzle Door, Under the Wires. The source audio is not distributed in this snapshot. This credit does not grant rights to the recording.

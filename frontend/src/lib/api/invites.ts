@@ -1,5 +1,15 @@
 import type { SessionTransport } from "./transport";
+import type { PendingRoomInvitation, PendingRoomInvitations } from "../../../../types/room-invitations";
+export type { PendingRoomInvitation, PendingRoomInvitations } from "../../../../types/room-invitations";
 type ApiClient = Pick<SessionTransport, "get" | "post" | "put" | "patch" | "delete">;
+
+export function fetchIncomingInvites(client: Pick<SessionTransport, "get">) {
+  return client.get<PendingRoomInvitations>("/v1/invites/incoming");
+}
+
+export function respondToInvite(client: Pick<SessionTransport, "post">, invitation: PendingRoomInvitation, action: "accept" | "decline") {
+  return client.post<{ roomId: number }>(`/v1/invites/incoming/${invitation.kind}/${invitation.id}/${action}`);
+}
 
 export type InviteType = "room_invite" | "new_room_invite";
 export type InviteStatus = "active" | "expired" | "used";
@@ -8,6 +18,7 @@ export type InvitePayload = {
   id: number;
   email: string | null;
   link_path?: string | null;
+  recipient_user?: { avatar_url: string | null };
   recipient_label: string;
   invite_type: InviteType;
   room: { id: number; name: string } | null;
@@ -25,6 +36,7 @@ export type InviteIndexResponse = {
 
 export type InviteSuggestionPayload = {
   invitee_membership_id: number;
+  avatar_url?: string | null;
   display_name: string;
   shared_communities: Array<{ id: number; name: string | null }>;
 };

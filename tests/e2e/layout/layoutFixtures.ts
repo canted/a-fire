@@ -22,6 +22,7 @@ const fixtures: Record<string, unknown> = {
 '/api/v2/notes/tree':{room_id:77,pages:[]},
 '/api/v1/boards/91':{id:'91',name:'Small Hours',roomId:'77',canManage:true,currentUserSquareId:'1',squares:[{id:'1',username:'Rowan',latestEntry:{id:'201',content:doc('A small contribution.'),format:'mixed_media'}},{id:'2',username:'Mira',latestEntry:{id:'202',content:doc('A second sketch.'),format:'mixed_media'}}]},
 '/api/v2/rooms':{rooms:[circle]},
+'/api/v1/rooms/77/events':{events:[],nextCursor:null},
 '/api/v1/rooms/77/home':{roomId:'77',members:[{membershipId:'1',username:'Rowan',latestEntry:{id:'74',createdAt:stamp,content:doc('A quiet sketch.'),format:'mixed_media'}},{membershipId:'2',username:'Mira',latestEntry:{id:'75',createdAt:stamp,content:doc('A second sketch.'),format:'mixed_media'}}],viewer_access:{kind:'member',can_write:true,can_reply:true,entry_history:'all'}},
 '/api/v1/rooms/77/rounds/overview':{currentRounds:[],rounds:[],recentRounds:[]},
 '/api/v1/rooms/77/rounds':{currentRounds:[],rounds:[],recentRounds:[]},

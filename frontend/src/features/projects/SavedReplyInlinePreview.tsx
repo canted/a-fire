@@ -13,14 +13,14 @@ export type SavedReplyInlineAudio = {
   duration: number; playing: boolean; position: number; spectrum?: AudioSpectrum; onToggle: () => void;
   disabled?: boolean; status?: "Loading" | "Processing" | "Retry";
 };
-export type SavedReplyInlinePreviewProps = { author: string; text: string; onOpen: () => void; audio?: SavedReplyInlineAudio };
+export type SavedReplyInlinePreviewProps = { author: string; avatarUrl?: string | null; text: string; onOpen: () => void; audio?: SavedReplyInlineAudio };
 
 /** Project previews retain the reply body's typography and two-line height. Playback is a sibling of navigation. */
-export function SavedReplyInlinePreview({ author, text, audio, onOpen }: SavedReplyInlinePreviewProps) {
-  if (!audio) return <SavedReplyPreview author={author} text={text} onPress={onOpen} stripeSize="savedReply" size="standard" />;
+export function SavedReplyInlinePreview({ author, avatarUrl, text, audio, onOpen }: SavedReplyInlinePreviewProps) {
+  if (!audio) return <SavedReplyPreview author={author} avatarUrl={avatarUrl} text={text} onPress={onOpen} stripeSize="savedReply" size="standard" />;
   return <View style={styles.preview} testID="saved-reply-inline-preview">
     <Button emphasis="bare" accessibilityLabel={`Open saved reply from ${author}`} onPress={onOpen} style={styles.open}><View /></Button>
-    <View pointerEvents="none" style={styles.stripe}><AuthorStripe name={author} size="savedReply" /></View>
+    <View pointerEvents="none" style={styles.stripe}><AuthorStripe name={author} avatarUrl={avatarUrl} size="savedReply" /></View>
     <View pointerEvents="box-none" style={styles.flow}>
       <View pointerEvents="none" style={styles.author}><UserIdentityName username={author} compact size="standard" /></View>
       <Button emphasis="bare" disabled={audio.disabled} accessibilityLabel={`${audio.status === "Retry" ? "Retry" : audio.playing ? "Pause" : "Play"} audio reply from ${author}`}

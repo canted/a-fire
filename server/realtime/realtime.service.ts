@@ -1,6 +1,5 @@
-import { demoEnabled } from "../demo/demo-config"
-import { demoLock } from "../demo/demo-locks"
-import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from "@nestjs/common"
+import { ApplicationPolicy } from "../runtime/application-policy"
+import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from "@nestjs/common"
 import { CommittedIdChangeListener } from "./committed-id-change-listener"
 import type { Server, Socket } from "socket.io"
 
@@ -10,6 +9,7 @@ type DeliveryAuthorization = (client: Socket, channel: ChannelName, room: string
 
 @Injectable()
 export class RealtimeService implements OnApplicationBootstrap, OnModuleDestroy {
+  @Inject(ApplicationPolicy) private readonly policy: ApplicationPolicy = new ApplicationPolicy()
   private server: Server | null = null
   private activeUsers = new Map<number, number>()
   private readonly logger = new Logger(RealtimeService.name)
@@ -99,8 +99,8 @@ export class RealtimeService implements OnApplicationBootstrap, OnModuleDestroy 
         this.logger.warn(`Realtime delivery authorization failed for ${channel}`)
       }
       }
-      if (demoEnabled() && typeof client.data.demoSandboxId === "number") {
-        try { await demoLock(client.data.demoSandboxId, "request", deliver) }
+      if (client.data?.sessionIdentity) {
+        try { await this.policy.withSession(client.data.sessionIdentity, "delivery", deliver) }
         catch { client.disconnect(true) }
       } else await deliver()
     }))

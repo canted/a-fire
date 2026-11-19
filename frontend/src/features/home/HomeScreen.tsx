@@ -7,6 +7,7 @@ import {
   homeRoomHighlights,
 } from "../../lib/homeModel";
 import { HomeRoomTile } from "./HomeRoomTile";
+import { HomeInvitationTile, type InvitationTreatment, type InvitationPalette, type InvitationIcon } from "./HomeInvitationTile";
 import { HomeRoomTiles } from "./HomeRoomTiles";
 import { AppImage } from "../../components/AppImage";
 import { HomeProjectTiles } from "./HomeProjectTiles";
@@ -26,10 +27,14 @@ import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { RoomIcon } from "../../components/RoomIcon";
 import { useHome } from "../../hooks/useHome";
+import { useIncomingInvites } from "../../hooks/useIncomingInvites";
 import { layout } from "../../styles/layout";
 import { tokens } from "../../styles/tokens";
-export function HomeScreen() {
+export function HomeScreen({ invitationTreatment = "ember", invitationPalette = "mint", invitationIcon = "envelopeOpen" }: { invitationTreatment?: InvitationTreatment; invitationPalette?: InvitationPalette; invitationIcon?: InvitationIcon } = {}) {
   const home = useHome();
+  const incoming = useIncomingInvites();
+  const invitations = incoming.query.data?.invitations ?? [];
+  const pendingCount = invitations.length;
   const appearance = useHomeListTreatment();
   const { width } = useWindowDimensions();
   const frameWidth = Math.min(width, 760) - 32;
@@ -38,7 +43,8 @@ export function HomeScreen() {
   const links = useContentLink();
   const data = home.data;
   const first = data?.recentRooms[0];
-  const highlights = data ? homeRoomHighlights(data) : [];
+  const highlights = data ? homeRoomHighlights(data, { count: pendingCount, activityAt: invitations[0]?.createdAt }) : [];
+  const allRoomsCount = (data?.totalRoomUnseenCount ?? 0) + pendingCount;
   const entries = (
     data?.recentEntries ||
     data?.recentProjects
@@ -101,6 +107,9 @@ export function HomeScreen() {
               </View>
               <HomeRoomTiles>
                 {highlights.map((highlight, index) => {
+                  if (highlight.kind === "invitations") {
+                    return <HomeInvitationTile key={highlight.key} count={highlight.count} featured={index === 0} treatment={invitationTreatment} palette={invitationPalette} invitationIcon={invitationIcon} onPress={() => navigation.destination("/app/rooms/all?invitations=1")} />;
+                  }
                   if (highlight.kind === "feedback") {
                     const feedback = highlight.feedback;
                     return <Button key={highlight.key} emphasis="bare" accessibilityLabel={`Feedback on your entry in ${feedback.roomName}`} style={[styles.taskTile, styles.fillTile, styles.replyTile]} onPress={() => navigation.destination(`/app/entries/${feedback.entryId}#reply-${feedback.replyId}`)}>
@@ -168,8 +177,7 @@ export function HomeScreen() {
                   <ObjectName size="navigation" style={styles.tileTitle}>Create a room</ObjectName>
                 </Button>}
               </HomeRoomTiles>
-              {first ? (
-                <View style={appearance.list}>
+              <View style={appearance.list}>
                   <Button
                     emphasis="ghost"
                     style={appearance.row}
@@ -177,12 +185,12 @@ export function HomeScreen() {
                   >
                     <Icon name="listBullets" />
                     <Text style={[layout.text, layout.grow]}>All rooms</Text>
-                    {data.totalRoomUnseenCount > 0 && (
+                    {allRoomsCount > 0 && (
                       <Text
-                        accessibilityLabel={`${data.totalRoomUnseenCount} unseen updates across your rooms`}
+                        accessibilityLabel={`${data.totalRoomUnseenCount} unseen Room updates and ${pendingCount} pending invitations`}
                         style={layout.unseenBadge}
                       >
-                        {data.totalRoomUnseenCount}
+                        {allRoomsCount}
                       </Text>
                     )}
                     <Icon name="caretRight" size={16} />
@@ -204,7 +212,7 @@ export function HomeScreen() {
                     </Button>
                   ))}
                 </View>
-              ) : (
+              {!first && pendingCount === 0 && (
                 <Text style={styles.hint}>
                   A room is a group of peers to share work in progress and
                   exchange feedback. Invited to one? Open the invitation link to

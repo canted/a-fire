@@ -1,0 +1,30 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { DemoProvisioner, type DemoManifest } from "@server/demo/demo-provisioner.service";
+import { DemoOperations } from "@server/demo/demo-operations.service";
+import { demoChat } from "@server/demo/demo-content";
+import { runtimePolicy } from "@server/runtime/runtime-policy";
+const manifest = { roomId: 40, users: { alex: 1, dave: 2, maya: 3, theo: 4 } } as unknown as DemoManifest;
+afterEach(() => vi.unstubAllEnvs());
+it("seeds the exact five messages in order with retry-safe identities and no external delivery", async () => {
+  vi.stubEnv("DEMO_MODE", "shared");
+  vi.stubEnv("DEMO_SIGNING_SECRET", "x".repeat(40));
+  vi.stubEnv("DEMO_PUBLIC_ORIGIN", "https://afire.app");
+  const sendMessage = vi.fn(async (_roomId: number, _userId: number, _input: { body: string; clientNonce: string; now: Date }) => { expect(runtimePolicy().allowExternalDelivery).toBe(false); expect(runtimePolicy().allowTelemetry).toBe(false); });
+  const provisioner = new DemoProvisioner();
+  Object.assign(provisioner, { chat: { sendMessage } });
+  await provisioner.seedChat(manifest);
+  expect(sendMessage.mock.calls.map(call => call.slice(0, 2))).toEqual([[40, 1], [40, 2], [40, 3], [40, 2], [40, 4]]);
+  expect(sendMessage.mock.calls.map(call => (call as unknown[])[2])).toEqual(demoChat.map(message => ({ body: message.text, clientNonce: `demo-chat-40-${message.key}`, now: expect.any(Date) })));
+  const first = sendMessage.mock.calls as unknown as Array<[number, number, { now: Date; clientNonce: string }]>;
+  expect(first[4][2].now.getTime() - first[0][2].now.getTime()).toBe(360_000);
+  await provisioner.seedChat(manifest);
+  expect(sendMessage.mock.calls.slice(5).map(call => (call as unknown as [number, number, { clientNonce: string }])[2].clientNonce)).toEqual(first.slice(0, 5).map(call => call[2].clientNonce));
+});
+it("refuses seeding when demo operations are disabled", async () => {
+  vi.stubEnv("DEMO_MODE", "");
+  const seedChat = vi.fn();
+  const operations = new DemoOperations();
+  Object.assign(operations, { provisioner: { seedChat } });
+  await expect(operations.seedChat(1)).rejects.toThrow("enable demo operations");
+  expect(seedChat).not.toHaveBeenCalled();
+});

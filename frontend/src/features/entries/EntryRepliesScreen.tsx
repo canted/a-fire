@@ -1,7 +1,9 @@
+import { useMediaAsset } from "../../hooks/useMediaSource";
 import { AudioReplyActions } from "./AudioReplyActions";
 import { ObjectIdentity } from "../../components/ObjectIdentity";
 import { AutomationMarker } from '../content/AutomationMarker';
 import { appRoutes } from "../../lib/appRoutes";
+import { useUnseenCount } from "../../hooks/useNotices";
 import { useEntryNoteSave } from "../../hooks/useNotes";
 import { NoteTree } from "../notes/NoteTree";
 import { RoomHeader } from "../rooms/RoomHeader";
@@ -87,6 +89,9 @@ export function EntryFlow({
   const readingDraft = useRoomDraft(`post-reading:${id}`);
   const entry = useEntryReplies(id);
   const post = entry.entry.data?.entry;
+  const unseen = useUnseenCount(Boolean(post?.room_id) && !entry.entry.error);
+  const unseenReplyIds = new Set(unseen.data?.replyIdsByEntry?.[id] ?? []);
+  const replyAudio = useMediaAsset("audio", params.audio);
   const noteSave = useEntryNoteSave(post);
   const [notePickerOpen, setNotePickerOpen] = useState(false);
   const [noteFeedback, setNoteFeedback] = useState<string>();
@@ -128,7 +133,7 @@ export function EntryFlow({
   );
   const seeded = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!compose || !enabled || !params.audio) return;
+    if (!compose || !enabled || !params.audio || replyAudio.isLoading) return;
     const key = `${id}:${feedback}:${params.audio}:${params.t}`;
     if (seeded.current === key) return;
     seeded.current = key;
@@ -138,9 +143,10 @@ export function EntryFlow({
         id,
         params.audio,
         normalizeAudioSeconds(params.t),
+        replyAudio.data?.filename ?? replyAudio.data?.title,
       ),
     );
-  }, [compose, enabled, id, feedback, params.audio, params.t, draft.update]);
+  }, [compose, enabled, id, feedback, params.audio, params.t, draft.update, replyAudio.isLoading, replyAudio.data?.filename, replyAudio.data?.title]);
   const composition = useEntryComposition(
     id,
     post?.room_id ? String(post.room_id) : undefined,
@@ -455,7 +461,7 @@ export function EntryFlow({
             initialNumToRender={3}
             windowSize={5}
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+            keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}
             onLayout={(event) =>
               reading.onLayout(event.nativeEvent.layout.height)
             }
@@ -491,6 +497,7 @@ export function EntryFlow({
                       <Icon name={saved ? "starFill" : "star"} size={22} color={saved ? tokens.ink : tokens.muted} />
                     </Button> : undefined}
                     rowPrefix="reply"
+                    unseenIds={unseenReplyIds}
                     group={item}
                     showDestinations={false}
                     renderActions={message => {

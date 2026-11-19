@@ -18,7 +18,7 @@ export type WelcomeTreatment = "warm" | "border" | "dimmed";
 export function InvitationArrival({ children, needsAccess = false, roomName, inviter,
   onVerify, onAccept, onReplay, forceReducedMotion = false, welcomeTreatment = "warm",
   initialStage = "invitation", roomReady = true, onCovered, onEntered, showWelcome = true,
-  onDismissWelcome, accessContent, invitationContent, disabled = false, guideRef,
+  onDismissWelcome, accessContent, invitationContent, disabled = false,
   accessComplete = false, welcomeMessage, guideEnabled = true,
   onCancelArrival,
 }: {
@@ -28,7 +28,7 @@ export function InvitationArrival({ children, needsAccess = false, roomName, inv
   welcomeTreatment?: WelcomeTreatment;
   initialStage?: InvitationStage; roomReady?: boolean; onCovered?: () => void; onEntered?: () => void;
   showWelcome?: boolean; onDismissWelcome?: () => void; accessContent?: ReactNode; invitationContent?: ReactNode;
-  disabled?: boolean; guideRef?: { current: (() => void) | null };
+  disabled?: boolean;
   accessComplete?: boolean; welcomeMessage?: string; guideEnabled?: boolean;
   onCancelArrival?: () => void;
 }) {
@@ -123,11 +123,6 @@ export function InvitationArrival({ children, needsAccess = false, roomName, inv
   const inRoom = stage === "room" || stage === "revealing";
   const dismissWelcome = () => { setWelcome(false); guide.dismiss(); onDismissWelcome?.(); };
   const startGuide = () => { setWelcome(false); onDismissWelcome?.(); guide.start(); };
-  useEffect(() => {
-    if (!guideRef) return;
-    guideRef.current = startGuide;
-    return () => { guideRef.current = null; };
-  });
   const welcomeContent = <>
     {welcomeTreatment !== "dimmed" && <h1 ref={heading} tabIndex={-1}>Welcome to {roomName}.</h1>}
     <p>{welcomeMessage ?? "Everyone has a place on the Wall. Open someone’s work to look closer or reply. Chat is for the conversation in between."}</p>
@@ -140,9 +135,6 @@ export function InvitationArrival({ children, needsAccess = false, roomName, inv
     data-welcome={welcomeTreatment}
     style={{ "--access-scale": geometry.access, "--fill-scale": geometry.fill, "--fill-offset-y": `${geometry.fillOffset}px` } as CSSProperties}>
     <div ref={roomRoot} className={styles.room} inert={!inRoom} aria-hidden={!inRoom}
-      onPointerDownCapture={event => {
-        if (stage === "room" && welcome && showWelcome && welcomeTreatment !== "dimmed" && !(event.target as Element).closest(`.${styles.welcome}`)) dismissWelcome();
-      }}
       onKeyDown={event => { if (event.key === "Escape") dismissWelcome(); }}>
       {children}
       {welcome && showWelcome && stage === "room" && (welcomeTreatment === "dimmed"
@@ -154,7 +146,6 @@ export function InvitationArrival({ children, needsAccess = false, roomName, inv
         <GuideContents index={guide.index} count={guide.count} body={guide.step.body} onClose={guide.dismiss} onBack={guide.back} onNext={guide.next} />
       </PopupMenu>}
       {onReplay && <div className={styles.replay}>
-        <Button size="sm" emphasis="link" onPress={startGuide}>Room guide</Button>
         <Button size="sm" emphasis="outline" onPress={onReplay}>Replay arrival</Button>
       </div>}
     </div>

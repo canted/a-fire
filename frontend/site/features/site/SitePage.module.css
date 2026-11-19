@@ -34,8 +34,8 @@
   color: var(--color-bright);
   font-family: var(--font-hero), serif;
   font-weight: var(--font-hero-weight);
-  font-size: 6rem;
-  line-height: 1;
+  font-size: var(--text-size-brand);
+  line-height: var(--text-line-brand);
 }
 
 .actions {

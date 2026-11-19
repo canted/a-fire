@@ -1,10 +1,11 @@
 import posthog from 'posthog-js';
 import { analyticsRoute } from './analyticsRoute';
 let initialized = false;
+let enabled = true;
 let identity: string | null = null;
 let lastScreen = '';
 function client() {
-  if (typeof window === 'undefined') return null;
+  if (!enabled || typeof window === 'undefined') return null;
   const key = process.env.EXPO_PUBLIC_POSTHOG_KEY;
   if (!key || (process.env.NODE_ENV !== 'production' && process.env.EXPO_PUBLIC_POSTHOG_ENABLE_IN_DEV !== 'true')) return null;
   if (!initialized) {
@@ -37,10 +38,18 @@ function client() {
   return posthog;
 }
 function captureError(kind: string) {
+  if (!enabled) return;
   try { posthog.capture('app_error', { error_kind: kind }); } catch { /* Do not recurse through error handlers. */ }
 }
-export function syncAnalyticsIdentity(userId: string | null): void {
+export function syncAnalyticsIdentity(userId: string | null, allowed = true): void {
   try {
+    enabled = allowed;
+    if (!enabled) {
+      if (initialized) posthog.reset();
+      identity = null;
+      lastScreen = "";
+      return;
+    }
     const ph = client();
     if (!ph) return;
     const previous = ph.get_distinct_id();

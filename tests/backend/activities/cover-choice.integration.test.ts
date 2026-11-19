@@ -56,7 +56,8 @@ it("retains one offer under races and validates current Round, participant and c
     expect((await prisma.activityOffer.findUniqueOrThrow({ where: { id: offers[0].id } })).chosen_artifact_id).toBeNull()
     await prisma.activityArtifact.update({ where: { id: coverId }, data: { status: "active" } })
     await expect(choose(covers[1].id)).rejects.toThrow("offered")
-    expect(await flush()).toBe(0)
+    // Rejoining and both committed Round status changes refresh Room history.
+    expect(await flush()).toBe(3)
     const transaction = prisma.$transaction.bind(prisma)
     const rollback = vi.spyOn(prisma, "$transaction").mockImplementationOnce(async (callback: any) => transaction(async tx => {
       await callback(tx)
@@ -65,9 +66,9 @@ it("retains one offer under races and validates current Round, participant and c
     await expect(choose(coverId)).rejects.toThrow("Choice interrupted after hint")
     rollback.mockRestore()
     expect((await prisma.activityOffer.findUniqueOrThrow({ where: { id: offers[0].id } })).chosen_artifact_id).toBeNull()
-    expect(await flush()).toBe(0)
+    expect(await flush()).toBe(3)
     await Promise.all([choose(coverId), choose(coverId)])
-    expect(await flush()).toBe(1)
+    expect(await flush()).toBe(4)
     expect((await prisma.activityOffer.findUniqueOrThrow({ where: { id: offers[0].id } })).chosen_artifact_id).toBe(coverId)
   } finally {
     await listener.stop()

@@ -118,8 +118,8 @@
   align-items: center;
   gap: 0.25rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
-  background: color-mix(in srgb, var(--color-cool-soft) 35%, transparent);
+  border: 1px solid var(--app-token-borderStrong);
+  background: var(--app-token-surfaceMuted);
   color: var(--color-ink);
   font-size: var(--text-size-sm);
   line-height: 1.25;
@@ -138,7 +138,7 @@
   height: 100%;
 }
 .prose [data-audio-timestamp] > :last-child {
-  color: var(--color-ink-muted);
+  color: var(--app-token-ink);
   font-size: 0.75rem;
   font-weight: 700;
 }

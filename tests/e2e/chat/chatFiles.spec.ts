@@ -14,7 +14,7 @@ async function fileReply(page: Page, filename: string, contentType: string, byte
   await page.route(url => url.pathname.startsWith("/api/"), async route => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    let body: unknown = {};
+    let body: unknown = /\/rooms\/\d+\/events$/.test(path) ? { events: [], nextCursor: null } : {};
     if (path === "/api/v2/rooms") body = { rooms: [{ id: 77, name: "File Room" }] };
     else if (path === "/api/v1/rooms/77/home") body = { roomId: "77", members: [], viewer_access: { kind: "member", can_write: true, can_reply: true, entry_history: "all" } };
     else if (path === "/api/v2/rooms/77") body = { id: 77, name: "File Room", porosity: "masked", parent: null, access: { kind: "member" }, memberBoard: { id: 91 } };

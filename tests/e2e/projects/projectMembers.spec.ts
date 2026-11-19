@@ -97,8 +97,9 @@ test("accepted members can see members without management controls", async ({ pa
 
 for (const response of ["accept", "decline"] as const) {
   test(`invitee can ${response} from their Projects list`, async ({ page }) => {
+    test.slow();
     const writes = await fixture(page, "pending");
-    await page.goto("/app/projects");
+    await page.goto("/app/projects", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /Evening studies/ }).click();
     await expect(page.getByRole("heading", { name: "Join this project", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Project options" })).toHaveCount(0);

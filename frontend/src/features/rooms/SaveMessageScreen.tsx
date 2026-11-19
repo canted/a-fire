@@ -61,7 +61,7 @@ export function SaveMessageScreen() {
           <View style={layout.row}>
             <Text
               accessibilityRole="header"
-              style={[layout.title, layout.grow]}
+              style={[layout.pageTitle, layout.grow]}
             >
               Save to project
             </Text>

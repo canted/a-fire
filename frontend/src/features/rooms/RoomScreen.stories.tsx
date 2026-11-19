@@ -73,6 +73,7 @@ function Fixture({ target, home = false, visitor = false, daily = false, guide =
     [unstable_serialize(['room-adjacent-rooms', '101', access]), { parent: null, adjacent_rooms: [], can_create: false }],
     [unstable_serialize(['room-introduction-pairs', '101', access]), { pairs: [] }],
     [unstable_serialize(['room-walls', '101', access]), { walls: [] }],
+    [unstable_serialize(['unseen-count']), { total: 3, entries: 1, replies: 2 }],
     ['memberships', { user: { id: 1, username: 'Alex' }, memberships: [] }],
   ]);
   return <SWRConfig value={{ provider: () => cache, fallback, isPaused: () => true, revalidateOnMount: false, revalidateOnFocus: false, revalidateOnReconnect: false }}>

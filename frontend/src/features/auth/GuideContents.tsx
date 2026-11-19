@@ -1,5 +1,6 @@
 import { Text, View } from "react-native";
 import { Button } from "../../components/Button";
+import { Icon } from "../../components/Icon";
 import { tokens } from "../../styles/tokens";
 
 /** Shared content and controls for contextual onboarding panels. */
@@ -9,8 +10,13 @@ export function GuideContents({ index, count, body, onClose, onBack, onNext }: {
 }) {
   return (
         <View style={{ padding: 12, paddingTop: 0, gap: 8 }}>
-          <View style={{ alignSelf: "flex-start", backgroundColor: "rgba(94, 62, 0, 0.16)", borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 }}>
-            <Text accessibilityLiveRegion="polite" accessibilityLabel={`Step ${index + 1} of ${count}`} style={{ color: "#322105", fontFamily: "Lato", fontSize: 12, lineHeight: 16 }}>{index + 1} of {count}</Text>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <View style={{ backgroundColor: "rgba(94, 62, 0, 0.16)", borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 }}>
+              <Text accessibilityLiveRegion="polite" accessibilityLabel={`Step ${index + 1} of ${count}`} style={{ color: "#322105", fontFamily: "Lato", fontSize: 12, lineHeight: 16 }}>{index + 1} of {count}</Text>
+            </View>
+            <Button size="icon" emphasis="bare" accessibilityLabel="Close guide" onPress={onClose}>
+              <Icon name="x" size={18} color={tokens.artworkInk} />
+            </Button>
           </View>
           <Text style={{ color: tokens.artworkInk, fontFamily: "Lato", fontSize: 16, lineHeight: 24 }}>{body}</Text>
           <View style={{ flexDirection: "row", gap: 24, marginTop: 8, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>

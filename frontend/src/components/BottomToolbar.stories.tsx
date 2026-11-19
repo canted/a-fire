@@ -55,7 +55,7 @@ function ActionPage({ two = false, initial = "playing" }: { two?: boolean; initi
   return <AudioSession initial={initial}><ViewportShell>
     <View style={[layout.content, layout.appBar]}><Text style={layout.appBarTitle}>{two ? "Small hours studio" : "Evening sketches"}</Text></View>
     <PageScrollView><View style={styles.content}>
-      <Text style={layout.title}>{two ? "Shared in the Room" : "Project entries"}</Text>
+      <Text style={layout.pageTitle}>{two ? "Shared in the Room" : "Project entries"}</Text>
       <Text style={layout.text}>A quieter version, with a little more room between the phrases.</Text>
       <Text style={layout.muted}>Evening sketch · 2:49</Text>
       <Button emphasis="outline" onPress={() => setNotice("Saved to Evening sketches")}>Show toast</Button>
@@ -84,7 +84,7 @@ function ChatPage({ toast = false, editing = false, entry = false, live = false 
   }}><View style={[styles.composer, entry && styles.replyComposer]}>{entry ? <ReplyComposer title="this entry" draft={draft} composition={entryComposition} autoFocus={editing} /> : <ChatComposer title="the Room" draft={draft} composition={composition} autoFocus={editing} />}</View></div>;
   const Session = live ? NowPlayingAudioSession : AudioSession;
   if (entry) return <Session><ViewportShell toolbarSurface={tokens.raisedSurface}>
-    <PageScrollView><View style={styles.content}><Text style={layout.title}>Entry replies</Text><Text style={layout.text}>A place to discuss this work.</Text></View></PageScrollView>
+    <PageScrollView><View style={styles.content}><Text style={layout.pageTitle}>Entry replies</Text><Text style={layout.text}>A place to discuss this work.</Text></View></PageScrollView>
     <ViewportToolbar presentation="compact">{toolbar}</ViewportToolbar>
   </ViewportShell></Session>;
   return <Session><WorkspaceFixture toolbar={toolbar}
@@ -93,7 +93,7 @@ function ChatPage({ toast = false, editing = false, entry = false, live = false 
       scrollToPresent: away ? <Button shape="circle" size="icon" emphasis="outline" accessibilityLabel="Scroll to present" onPress={() => setAway(false)}><Icon name="arrowDown" size={22} /></Button> : undefined,
     }} content={<PageScrollView><View style={styles.content}>
       {live && <LivePlaybackControl />}
-      <Text style={layout.title}>Earlier in the conversation</Text>
+      <Text style={layout.pageTitle}>Earlier in the conversation</Text>
       <Text style={layout.text}>Maya: The space after the second phrase is working beautifully.</Text>
       <Text style={layout.text}>Alex: I’ll try a version with a longer ending tonight.</Text>
       <Button emphasis="outline" onPress={() => { setNotice("Saved to Evening sketches"); setAway(true); }}>Show toast and scroll to present</Button>

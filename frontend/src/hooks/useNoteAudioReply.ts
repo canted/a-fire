@@ -1,10 +1,11 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import useSWRMutation from "swr/mutation";
 import {
   fetchNote,
   insertNoteContentBlocksAfterAudio,
 } from "../lib/api/notes";
 import {
+  withAudioTimestampTitle,
   buildAudioTimestampDoc,
   buildAudioTimestampPath,
   hasAudioReplyContent,
@@ -49,6 +50,7 @@ export function useNoteAudioReply(
         href,
         seconds,
         nodeId,
+        title: asset.data?.filename ?? asset.data?.title,
       }),
     };
   };
@@ -67,6 +69,12 @@ export function useNoteAudioReply(
     () => store.read(key),
     () => store.read(key),
   );
+  useEffect(() => {
+    const current = store.read(key);
+    if (current.operation) return;
+    const content = withAudioTimestampTitle(current.content, audio, asset.data?.filename ?? asset.data?.title);
+    if (content !== current.content) store.write(key, { ...current, content });
+  }, [store, key, audio, asset.data?.filename, asset.data?.title]);
   const publish = useSWRMutation(
     ["note-audio-reply", key],
     async (_, { arg }: { arg: TiptapDoc }) => {

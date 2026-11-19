@@ -55,7 +55,7 @@ export function AgentAuthorizationScreen() {
   return (
     <ViewportShell>
       <PageScrollView contentContainerStyle={[layout.section, styles.page]}>
-        <Text accessibilityRole="header" style={layout.title}>
+        <Text accessibilityRole="header" style={layout.pageTitle}>
           Connect your agent
         </Text>
         {authorization.query.isLoading && (

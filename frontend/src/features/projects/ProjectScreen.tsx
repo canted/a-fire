@@ -27,7 +27,6 @@ import { materialPresentation } from "../../lib/materialDocument";
 import { layout } from "../../styles/layout";
 import { tokens } from "../../styles/tokens";
 import { ProjectOnboarding } from "./ProjectOnboarding";
-import { useProjectGuide } from "./ProjectOnboardingContext";
 
 const replyTimelineLayout = { inset: 22, starWidth: 32, gap: 8 };
 
@@ -41,7 +40,6 @@ export function ProjectScreen() {
 }
 
 function ProjectView({ query, timeline }: { query: ReturnType<typeof useProject>; timeline: ReturnType<typeof useProjectTimeline> }) {
-  const startGuide = useProjectGuide();
   const { projectId, entryId } = useLocalSearchParams<{
     projectId: string;
     entryId?: string;
@@ -171,7 +169,7 @@ function ProjectView({ query, timeline }: { query: ReturnType<typeof useProject>
             <>
               {invitationOnly ? (
                 <View style={styles.panel}>
-                  <Text accessibilityRole="header" style={layout.title}>
+                  <Text accessibilityRole="header" style={layout.pageTitle}>
                     Join this project
                   </Text>
                   <Text style={layout.text}>
@@ -249,7 +247,7 @@ function ProjectView({ query, timeline }: { query: ReturnType<typeof useProject>
                   {timeline.hasMore && <Button disabled={timeline.query.isValidating} onPress={() => { void timeline.query.setSize(timeline.query.size + 1).catch(() => {}); }}>Load more</Button>}
                   {!timeline.query.isLoading && !timeline.query.error && !entries.length && (
                     <View style={styles.empty}>
-                      <Text accessibilityRole="header" style={layout.title}>
+                      <Text accessibilityRole="header" style={layout.pageTitle}>
                         {entryId ? "Entry unavailable" : "No Entries"}
                       </Text>
                       <Text style={layout.muted}>
@@ -266,7 +264,6 @@ function ProjectView({ query, timeline }: { query: ReturnType<typeof useProject>
             </>
           )
         )}
-        {startGuide && <Button emphasis="link" onPress={startGuide}>Project guide</Button>}
         {(error || links.error) && (
           <Text accessibilityRole="alert" style={layout.text}>
             {error || links.error}
@@ -364,6 +361,7 @@ export function ProjectTimelineEntry({
   onStatementOpen,
   onMediaOpen,
   connected = false,
+  unseen = false,
   nested = false,
   savedReplies = [],
   replyPreview,
@@ -385,6 +383,7 @@ export function ProjectTimelineEntry({
   contentPresentation?: React.ComponentProps<typeof EntryContent>["entry"];
   onMediaOpen?: (index: number) => void;
   connected?: boolean;
+  unseen?: boolean;
   nested?: boolean;
   savedReplies?: ProjectEntry[];
   replyPreview?: React.ReactNode;
@@ -442,6 +441,7 @@ export function ProjectTimelineEntry({
       nativeID={`entry-${entry.id}`}
       style={[styles.entry, (!detail || feedback) && styles.card, feedback && styles.feedbackCard, feedback && whiteSurface && styles.cardOutline, (!detail || feedback) && treatment === "ringer" && entryCardStyles.ringer]}
     >
+      {unseen && <View pointerEvents="none" accessibilityRole="image" accessibilityLabel="Unseen entry updates" testID={`unseen-entry-${entry.id}`} style={layout.unseenDot} />}
       {feedback && (!detail || nested) ? <View style={styles.replyPreview}>
         <View style={layout.grow}>{replyPreview ?? <ProjectSavedReplyPreview entry={entry} onOpen={open} />}</View></View> : <View style={feedback ? styles.feedback : undefined}>
         {feedback && (

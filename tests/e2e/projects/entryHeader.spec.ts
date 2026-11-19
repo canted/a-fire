@@ -32,7 +32,7 @@ async function entryFixtures(page: Page, permissions = { can_edit: true, can_sha
   let held: Promise<void> | undefined;
   await page.route(url => url.pathname.startsWith("/api/"), async route => {
     const path = new URL(route.request().url()).pathname.replace(/^\/api/, "");
-    let body: unknown = {};
+    let body: unknown = /\/rooms\/\d+\/events$/.test(path) ? { events: [], nextCursor: null } : {};
     if (path === "/v1/projects/42/entries/201") {
       if (route.request().method() === "PATCH") {
         const patch = route.request().postDataJSON() as Partial<ProjectEntry> & { save?: boolean };
@@ -59,6 +59,8 @@ async function entryFixtures(page: Page, permissions = { can_edit: true, can_sha
 
 for (const width of [320, 390, 1280]) {
   test(`entry detail and completion control share the compact AppBar at ${width}px`, async ({ page }, testInfo) => {
+    // The first edit route can trigger a cold Metro build of the rich editor.
+    test.slow();
     await page.setViewportSize({ width, height: 844 });
     await entryFixtures(page);
     await page.goto("/app/projects/42/entries/201");
@@ -135,7 +137,7 @@ for (const width of [320, 390, 1280]) {
     await testInfo.attach("entry header geometry", { body: JSON.stringify({ width, detail, completion, focus }, null, 2), contentType: "application/json" });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await done.click();
-    await expect(page).toHaveURL(/\/app\/projects\/42\/entries\/201$/);
+    await expect(page).toHaveURL(/\/app\/projects\/42\/entries\/201$/, { timeout: 15_000 });
     await page.getByRole("button", { name: "Back to project", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/projects\/42$/);
     const overviewIcon = page.getByRole("button", { name: "Project options", exact: true }).locator("..").getByTestId("object-identity-navigation").locator("svg");
@@ -436,7 +438,7 @@ for (const width of [390, 1280]) {
       expect(await card.getByTestId('saved-reply-audio-chip').getByText('0:52', { exact: true }).evaluate(element => getComputedStyle(element).fontSize)).toBe('12px');
       await chip.click();
       await expect(page).toHaveURL(/\/app\/projects\/42$/);
-      await expect(page.getByTestId('audio-player-widget')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Now playing: Saved voice reply. Open media viewer', exact: true })).toBeVisible();
       await expect(card.getByRole('button', { name: 'Pause audio reply from Maya', exact: true })).toBeVisible();
       await chip.click();
       await expect(card.getByRole('button', { name: 'Play audio reply from Maya', exact: true })).toBeVisible();

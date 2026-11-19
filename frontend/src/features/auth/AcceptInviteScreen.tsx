@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   },
   fire: { width: 300, maxWidth: "100%", aspectRatio: 836 / 1520 },
   tagline: { color: tokens.bright, fontFamily: "Lato", fontSize: 14 },
-  brand: { color: tokens.bright, fontFamily: "Grenze", fontWeight: "300", fontSize: 48 },
+  brand: { color: tokens.bright, fontFamily: "Grenze", fontWeight: "300", fontSize: tokens.brandSize, lineHeight: tokens.brandLineHeight },
   actionLabel: {
     color: tokens.artworkInk,
     fontFamily: "Lato",

@@ -120,6 +120,26 @@ describe("RealtimeGateway", () => {
     expect(deps.notificationActivity.recordActivity).toHaveBeenCalledWith(1);
   });
 
+  it("waits for authentication before processing an immediate subscription", async () => {
+    const { gateway, deps } = makeGateway();
+    let finish!: (value: unknown) => void;
+    const admission = new Promise(resolve => { finish = resolve; });
+    deps.auth.verifyAccessToken.mockReturnValue({ userId: 1 });
+    (gateway as any).policy = {
+      requiresValidation: () => true,
+      validateSession: vi.fn().mockImplementation(() => admission),
+      withSession: (_identity: unknown, _kind: unknown, work: () => Promise<unknown>) => work(),
+    };
+    const socket = makeSocket({ token: "tok" });
+    const connection = gateway.handleConnection(socket as any);
+    const subscription = gateway.subscribe(socket as any, { channel: "NotificationChannel" });
+    expect(socket.join).not.toHaveBeenCalled();
+    finish(null);
+    await Promise.all([connection, subscription]);
+    expect(socket.join).toHaveBeenCalledWith("notification:1");
+    expect(socket.disconnect).not.toHaveBeenCalled();
+  });
+
   it("disconnects when auth fails", async () => {
     const { gateway, deps } = makeGateway();
     deps.auth.verifyAccessToken.mockImplementation(() => {

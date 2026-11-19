@@ -26,6 +26,7 @@ export function useMediaSource(value?: string | null) {
 export type MediaAsset = {
   id: number;
   title?: string;
+  filename?: string;
   created_at?: string;
   processing_status: string;
   playback_url?: string;

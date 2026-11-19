@@ -14,6 +14,18 @@ export function formatAudioTimestamp(seconds: number): string {
   return `${minutes}:${String(remainder).padStart(2, "0")}`;
 }
 
+/** Compact filename context travels with a timestamp across replies, Notes and shared copies. */
+export function audioTimestampName(title?: string | null): string {
+  const name = (title?.trim() ?? "").split(/[\\/]/).pop()!.replace(/\.(?:wav|mp3|m4a|aac|ogg|flac|aiff?|opus|webm)$/i, "");
+  if (!name || name.toLowerCase() === "audio") return "";
+  const characters = Array.from(name);
+  return characters.length > 8 ? characters.slice(0, 8).join("") + "…" : name;
+}
+export function audioTimestampLabel(title: string | null | undefined, seconds: number): string {
+  const name = audioTimestampName(title);
+  return `${name ? name + " " : ""}at ${formatAudioTimestamp(normalizeAudioSeconds(seconds))}`;
+}
+
 /** Centered audio timelines display hundredths, including carry across minute boundaries. */
 export function formatPreciseAudioTimestamp(seconds: number): string {
   const ticks = Number.isFinite(seconds) ? Math.max(0, Math.round(seconds * 100)) : 0;
@@ -130,4 +142,19 @@ export function audioTimestampTarget(params: URLSearchParams) {
   const id = params.get('audio');
   if (!id || !/^[1-9]\d*$/.test(id)) return null;
   return { audioAssetId: id, seconds: normalizeAudioSeconds(params.get('t')), audioNodeId: params.get('audioNode') || undefined };
+}
+
+/** Fill only missing legacy labels, preserving text, node identity and explicit user labels. */
+export function withAudioTimestampTitle(doc: TiptapDoc, audioAssetId: string, title?: string): TiptapDoc {
+  if (!title?.trim()) return doc;
+  let changed = false;
+  const visit = (node: TiptapNode): TiptapNode => {
+    if (node.type === "audioTimestamp" && String(node.attrs?.audioAssetId) === audioAssetId && !audioTimestampName(typeof node.attrs?.title === "string" ? node.attrs.title : undefined)) {
+      changed = true;
+      return { ...node, attrs: { ...node.attrs, title } };
+    }
+    return node.content ? { ...node, content: node.content.map(visit) } : node;
+  };
+  const next = { ...doc, content: doc.content?.map(visit) };
+  return changed ? next : doc;
 }

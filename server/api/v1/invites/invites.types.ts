@@ -5,6 +5,7 @@ export type InvitePayload = {
   id: number
   email: string | null
   link_path?: string | null;
+  recipient_user?: { avatar_url: string | null };
   recipient_label: string
   invite_type: InviteType
   room: { id: number; name: string | null } | null
@@ -22,6 +23,7 @@ export type InviteIndexResponse = {
 
 export type InviteSuggestionPayload = {
   invitee_membership_id: number
+  avatar_url: string | null
   display_name: string
   shared_communities: Array<{ id: number; name: string | null }>
 }

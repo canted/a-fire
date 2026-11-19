@@ -12,7 +12,7 @@ export class UnseenController {
   @Get("unseen/count")
   async count(@Req() request: Request) {
     const userId = (request as RequestWithUser).user?.id
-    return this.unseenContent.countForUser(userId ?? 0)
+    return this.unseenContent.countWithReplyIdsForUser(userId ?? 0)
   }
 
   @Post("unseen/seen-all")

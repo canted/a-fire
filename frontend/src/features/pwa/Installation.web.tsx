@@ -116,7 +116,7 @@ export function InstallationProvider({ children }: { children: ReactNode }) {
       {children}
       {visible && (
         <View style={styles.banner} accessibilityLiveRegion="polite">
-          <Text accessibilityRole="header" style={layout.title}>
+          <Text accessibilityRole="header" style={layout.pageTitle}>
             Install A Fire
           </Text>
           <Text style={layout.text}>

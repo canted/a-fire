@@ -4,10 +4,10 @@ import { RoomGuideExample } from "../rooms/RoomScreen.stories";
 
 export default { title: "Expo/Onboarding/Fire arrival", component: InvitationArrival };
 
-function Preview({ access = false, reduced = false, failure = false, treatment = "warm" }: { access?: boolean; reduced?: boolean; failure?: boolean; treatment?: WelcomeTreatment }) {
+function Preview({ access = false, reduced = false, failure = false, treatment = "warm", arrived = false }: { access?: boolean; reduced?: boolean; failure?: boolean; treatment?: WelcomeTreatment; arrived?: boolean }) {
   const [attempt, setAttempt] = useState(0);
   return <InvitationArrival key={attempt} roomName="Small hours studio" inviter="Maya" needsAccess={access}
-    welcomeTreatment={treatment} forceReducedMotion={reduced} onReplay={() => setAttempt(value => value + 1)}
+    initialStage={arrived ? "room" : "invitation"} welcomeTreatment={treatment} forceReducedMotion={reduced} onReplay={arrived ? undefined : () => setAttempt(value => value + 1)}
     onAccept={async () => { if (failure) throw new Error("Invitation unavailable"); }}
     onVerify={async () => {}}>
     <RoomGuideExample />
@@ -20,3 +20,4 @@ export const InvitationUnavailable = () => <Preview failure />;
 export const WarmWelcome = () => <Preview access />;
 export const BorderedWelcome = () => <Preview access treatment="border" />;
 export const DimmedWelcome = () => <Preview access treatment="dimmed" />;
+export const FirstRoomVisit = () => <Preview arrived />;

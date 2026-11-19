@@ -60,11 +60,12 @@ it("commits cover removal, moderation and notification work together under curre
     expect(await prisma.activityModerationEvent.count({ where: { round_id: round.id } })).toBe(0)
     expect(await prisma.notificationEvent.count({ where: { room_id: room.id } })).toBe(0)
     expect(await prisma.$queryRaw<Array<{ id: string }>>`SELECT id FROM pgboss.job WHERE id = ${ids[0]}::uuid`).toHaveLength(0)
-    expect(await flush()).toBe(0)
+    // Rejoining, restoring the host and two Round status changes are committed history events.
+    expect(await flush()).toBe(4)
     fail = false
     const results = await Promise.allSettled([remove(), remove()])
     expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1)
-    expect(await flush()).toBe(1)
+    expect(await flush()).toBe(5)
     expect((await prisma.entry.findUniqueOrThrow({ where: { id: post.id } })).status).toBe("deleted")
     expect(await prisma.activityModerationEvent.count({ where: { round_id: round.id } })).toBe(1)
     expect(await prisma.notificationEvent.count({ where: { room_id: room.id } })).toBe(1)

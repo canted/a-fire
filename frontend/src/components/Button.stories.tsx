@@ -61,7 +61,7 @@ export function PillTouchArea() {
 
 const styles = StyleSheet.create({
   page: { padding: 24, gap: 20, backgroundColor: tokens.raisedSurface, minHeight: "100%", alignItems: "flex-start" },
-  title: { ...layout.title, maxWidth: 650 },
+  title: { ...layout.pageTitle, maxWidth: 650 },
   heading: { ...layout.text, fontFamily: "LatoBold", fontSize: 20 },
   copy: { ...layout.text, maxWidth: 650, lineHeight: 24 },
   columns: { flexDirection: "row", flexWrap: "wrap", gap: 32, width: "100%" },

@@ -1,3 +1,4 @@
+import { runtimePolicy } from "./runtime-policy"
 import { PostHog } from "posthog-node";
 
 let client: PostHog | null = null;
@@ -20,7 +21,7 @@ type InviteType = "room_invite" | "new_room_invite";
 type ReflectableType = "Post" | "Reply";
 
 export function getPosthogClient(): PostHog | null {
-  if (process.env.DEMO_MODE === "isolated") return null;
+  if (!runtimePolicy().allowTelemetry) return null;
   if (process.env.NODE_ENV !== "production" && process.env.POSTHOG_ENABLE_IN_DEV !== "true") return null;
   if (client) {
     return client;

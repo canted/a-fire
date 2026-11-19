@@ -1,3 +1,6 @@
+import { notificationEventTitle } from "./notification-event-title";
+import { ApplicationPolicy } from "../runtime/application-policy"
+import { runtimePolicy } from "../runtime/runtime-policy"
 import { beginPushDeviceAttempt, completePushDeviceAttempt, pushDeviceFailureState } from "./push-device-journal"
 import { canReadContentNotice } from "./notification-access";
 import { RoomAccessService } from "../api/v1/rooms/room-access.service";
@@ -26,6 +29,7 @@ const PUSH_SOCKET_TIMEOUT_MS = 10_000;
 
 @Injectable()
 export class NotificationDeliveryService {
+  @Inject(ApplicationPolicy) private readonly policy: ApplicationPolicy = new ApplicationPolicy();
   @Inject(NotificationPreferencesService)
   private readonly preferences!: NotificationPreferencesService;
 
@@ -86,7 +90,7 @@ export class NotificationDeliveryService {
       notice,
     });
 
-    const scheduledPushDelivery = process.env.DEMO_MODE !== "isolated" && preference.pushEnabled
+    const scheduledPushDelivery = runtimePolicy().allowExternalDelivery && preference.pushEnabled && await this.policy.allowsExternalDelivery(userId)
       ? await this.preparePushDelivery(userId, event, inboxItem.id)
       : undefined;
 
@@ -94,7 +98,7 @@ export class NotificationDeliveryService {
   }
 
   async handleDelayedPush(deliveryId: number) {
-    if (process.env.DEMO_MODE === "isolated") return;
+    if (!runtimePolicy().allowExternalDelivery) return;
     const delivery = await this.prisma.notificationPushDelivery.findUnique({
       where: { id: deliveryId },
       include: {
@@ -103,6 +107,10 @@ export class NotificationDeliveryService {
     });
 
     if (!delivery || delivery.state !== "scheduled") return;
+    if (!(await this.policy.allowsExternalDelivery(delivery.user_id))) {
+      await this.markPushDelivery(delivery.id, { state: "cancelled", cancelled_at: new Date(), skip_reason: "restricted_account" });
+      return;
+    }
     const claim = await this.prisma.notificationPushDelivery.updateMany({
       where: { id: delivery.id, state: "scheduled" },
       data: { state: "sending", updated_at: new Date() },
@@ -219,7 +227,7 @@ export class NotificationDeliveryService {
     deliveryId?: number,
     options: { ignoreRecentActivity?: boolean; onExternalAttempt?: () => void } = {},
   ) {
-    if (process.env.DEMO_MODE === "isolated") return;
+    if (!runtimePolicy().allowExternalDelivery || !(await this.policy.allowsExternalDelivery(userId))) return;
     if (!(await canReadContentNotice(this.circleAccess, this.prisma, userId, event))) {
       if (deliveryId) await this.markPushDelivery(deliveryId, {
         state: "cancelled", cancelled_at: new Date(), skip_reason: "content_unavailable",
@@ -491,57 +499,7 @@ export class NotificationDeliveryService {
       return `${actorName} saved a chat message as ${formatLabel}${communitySuffix}`;
     }
 
-    if (event.event_type === "post_created") {
-      return `${actorName} posted${communitySuffix}`;
-    }
-    if (event.event_type === "reply_created") {
-      return `${actorName} replied${communitySuffix}`;
-    }
-    if (event.event_type === "mention") {
-      return `${actorName} mentioned you${communitySuffix}`;
-    }
-    if (event.event_type === "introduction_created") {
-      return `${actorName} made an introduction${communitySuffix}`;
-    }
-    if (event.event_type === "chat_save_requested") {
-      return `${actorName} asked to save a chat message${communitySuffix}`;
-    }
-    if (event.event_type === "chat_reply_created") {
-      return `${actorName} replied to your post${communitySuffix}`;
-    }
-    if (event.event_type === "chat_message_created") {
-      return `${actorName} messaged${communitySuffix}`;
-    }
-    if (event.event_type === "circle_member_invited") {
-      return `${actorName} invited you to ${communityName || "a Circle"}`;
-    }
-    if (event.event_type === "circle_knock_suggested") {
-      return `${actorName} suggested you knock on ${communityName || "a Circle"}`;
-    }
-    if (event.event_type === "circle_join_requested") {
-      return `${actorName} asked to join ${communityName || "your Circle"}`;
-    }
-    if (event.event_type === "circle_join_approved") {
-      return `${actorName} approved your request to join ${communityName || "a Circle"}`;
-    }
-    if (event.event_type === "round_reminder") {
-      return `Reminder for ${this.activityName(event)}`;
-    }
-    if (event.event_type === "round_phase_changed") {
-      const milestone = (event.payload as { milestone?: string } | null)?.milestone;
-      const activityName = this.activityName(event);
-      if (milestone === "round_completed") return `${activityName} is complete`;
-      if (milestone === "submission_started") return `${activityName} is open`;
-      if (milestone === "feedback_started") return `${activityName} is ready for responses`;
-      return `${activityName} has an update`;
-    }
-    if (event.event_type === "round_deadline_approaching") {
-      return `${this.activityName(event)} is due soon`;
-    }
-    if (event.event_type === "round_contribution_removed") {
-      return `Your contribution was removed from ${this.activityName(event)}`;
-    }
-    return "New activity";
+    return notificationEventTitle(event, actorName);
   }
 
   private pushBody(event: NotificationEventWithRelations) {
@@ -569,11 +527,7 @@ export class NotificationDeliveryService {
     return excerpt.length > 120 ? `${excerpt.slice(0, 117)}...` : excerpt;
   }
 
-  private activityName(event: NotificationEventWithRelations) {
-    const payload = event.payload as { activity_name?: unknown; round_name?: unknown } | null;
-    const value = payload?.activity_name ?? payload?.round_name;
-    return typeof value === "string" && value.trim() ? value.trim() : "The activity";
-  }
+
 
   private async userActivityStatus(
     userId: number,

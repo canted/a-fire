@@ -18,7 +18,7 @@ it("creates Knock-only side Rooms atomically and preserves owner-only policy cha
       await tx.roomMembership.createMany({ data: [owner, peer].map(user => ({ room_id: parent.id, user_id: user.id, created_at: now, updated_at: now })) })
       const db = Object.assign(Object.create(tx), { $transaction: (fn: (db: typeof tx) => unknown) => fn(tx) })
       const access = withTestDependencies(new RoomAccessService(), { prisma: db })
-      const relationships = withTestDependencies(new RoomRelationshipsService(), { prisma: db, circleAccess: access, boss: { enqueue: vi.fn() } })
+      const relationships = withTestDependencies(new RoomRelationshipsService(), { prisma: db, circleAccess: access, boss: { enqueueInTransaction: vi.fn() } })
       const rooms = withTestDependencies(new RoomsService(), { prisma: db, circleAccess: access })
       await expect(relationships.createSideRoom(parent.id, owner.id, { porosity: 'typo' })).rejects.toThrow('Choose Visit only or Knock only')
       const closed = await relationships.createSideRoom(parent.id, owner.id, { userIds: [peer.id], porosity: 'closed' })

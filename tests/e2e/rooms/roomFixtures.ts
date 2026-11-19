@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
 
-export async function roomFixtures(page: Page, withAudio = false) {
-  await page.addInitScript(() => {
-    localStorage.setItem("afire.preview.session", JSON.stringify({ accessToken: `eyJhbGciOiJub25lIn0.${btoa(JSON.stringify({ sub: 1, exp: 4102444800 }))}.fixture`, refreshToken: "fixture-refresh" }));
-  });
+export async function roomFixtures(page: Page, withAudio = false, subject: string | number = 1) {
+  await page.addInitScript(subject => {
+    localStorage.setItem("afire.preview.session", JSON.stringify({ accessToken: `eyJhbGciOiJub25lIn0.${btoa(JSON.stringify({ sub: subject, exp: 4102444800 }))}.fixture`, refreshToken: "fixture-refresh" }));
+  }, subject);
   // Match the API root without intercepting Vite modules such as /lib/api/client.ts.
   await page.route(url => url.pathname.startsWith("/api/"), async route => {
     const path = new URL(route.request().url()).pathname.replace(/^\/api/, "");
@@ -19,7 +19,7 @@ export async function roomFixtures(page: Page, withAudio = false) {
       for (let sample = 0; sample < samples; sample++) wav.writeInt16LE(Math.round(Math.sin(sample * 2 * Math.PI * 220 / 8000) * 1000), 44 + sample * 2);
       await route.fulfill({ contentType: "audio/wav", body: wav }); return;
     }
-    let body: unknown = {};
+    let body: unknown = /\/rooms\/\d+\/events$/.test(path) ? { events: [], nextCursor: null } : {};
     if (path === "/v2/rooms") body = { rooms: Object.entries(names).map(([id, name]) => ({ id: Number(id), name })) };
     else if (/^\/v1\/rooms\/\d+\/home$/.test(path)) body = { roomId: String(roomId), members: [], viewer_access: { kind: "member", can_write: true, can_reply: true, entry_history: "all" } };
     else if (/^\/v2\/rooms\/\d+$/.test(path)) body = { id: roomId, name: names[roomId], owner_id: 1, porosity: "masked", parent: roomId === 1 ? null : { id: roomId === 2 ? 1 : 2, name: names[roomId === 2 ? 1 : 2] }, access: { kind: "member", can_manage: true, can_write_wall: true, can_create_adjacent_room: true, can_view_notes: true, can_participate_rounds: true }, memberBoard: { id: 21, name: names[roomId] } };

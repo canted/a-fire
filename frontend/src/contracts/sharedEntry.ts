@@ -12,7 +12,7 @@ export type SharedFeedbackSnapshot = {
   format: "mixed_media";
   format_data: EntryFormatData | null;
 };
-export type RoomSavedResponse = { id: string; entryId: string; author: string; text: string; savedAt: string; sourceTitle: string; content?: TiptapDoc };
+export type RoomSavedResponse = { id: string; entryId: string; author: string; authorAvatarUrl?: string | null; text: string; savedAt: string; sourceTitle: string; content?: TiptapDoc };
 export type RoomEntryContext = {
   saved_responses?: RoomSavedResponse[];
   room_statement?: string | null;

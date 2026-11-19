@@ -21,6 +21,8 @@ import {
   useMessageTextSelectable,
 } from "../../hooks/useMessageGestureBoundary";
 import {
+  audioTimestampLabel,
+  audioTimestampName,
   formatAudioTimestamp,
   normalizeAudioSeconds,
 } from "../../lib/audioTimestamp";
@@ -99,8 +101,7 @@ export const DocumentContent = memo(function DocumentContent({
             onPressIn={interactive ? protectTouch : undefined}
             onPress={interactive ? () => openTimestamp(node) : undefined}
           >
-            {String(node.attrs?.title || "Audio")} @ {Math.floor(seconds / 60)}:
-            {String(Math.floor(seconds % 60)).padStart(2, "0")}
+            {audioTimestampLabel(typeof node.attrs?.title === "string" ? node.attrs.title : undefined, seconds)}
           </Text>
           {siblings[key + 1] &&
           siblings[key + 1].type !== "hardBreak" &&
@@ -223,10 +224,10 @@ export const DocumentContent = memo(function DocumentContent({
                 <View style={styles.timestampChip}>
                   <Icon name="waveform" size={14} />
                   <Text style={styles.timestampLabel}>
-                    {String(child.attrs?.title || "Audio")}
+                    {audioTimestampName(String(child.attrs?.title || ""))}
                   </Text>
                   <Text style={styles.timestampTime}>
-                    @{" "}
+                    at{" "}
                     {formatAudioTimestamp(
                       normalizeAudioSeconds(child.attrs?.seconds),
                     )}
@@ -455,18 +456,19 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "rgba(26,37,39,0.2)",
-    backgroundColor: "rgba(232,241,251,0.35)",
+    borderColor: tokens.borderStrong,
+    backgroundColor: tokens.surfaceMuted,
   },
   timestampLabel: { color: tokens.ink, fontFamily: "Lato", fontSize: 14 },
   timestampTime: {
-    color: tokens.inkMuted,
+    color: tokens.ink,
     fontFamily: "monospace",
     fontSize: 12,
     fontWeight: "700",
   },
   timestampInline: {
-    backgroundColor: "rgba(232,241,251,0.35)",
+    borderWidth: 1, borderColor: tokens.borderStrong, borderRadius: 10, paddingHorizontal: 5,
+    backgroundColor: tokens.surfaceMuted,
     fontFamily: "Lato",
     fontSize: 14,
     color: tokens.ink,

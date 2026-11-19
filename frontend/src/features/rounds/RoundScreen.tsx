@@ -418,7 +418,7 @@ function RoundDetail({
                   <Text
                     accessibilityRole="header"
                     aria-level={Platform.OS === "web" ? 2 : undefined}
-                    style={layout.title}
+                    style={layout.pageTitle}
                   >
                     Participants
                   </Text>
@@ -518,7 +518,7 @@ function RoundDetail({
                     <Text
                       accessibilityRole="header"
                       aria-level={Platform.OS === "web" ? 2 : undefined}
-                      style={layout.title}
+                      style={layout.pageTitle}
                     >
                       {title}
                     </Text>
@@ -534,7 +534,7 @@ function RoundDetail({
                 <Text
                   accessibilityRole="header"
                   aria-level={Platform.OS === "web" ? 2 : undefined}
-                  style={layout.title}
+                  style={layout.pageTitle}
                 >
                   Shared work
                 </Text>

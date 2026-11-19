@@ -1,4 +1,5 @@
 import useSWR from "swr";
+import { fetchRoomHome } from "../lib/api/roomHome";
 import useSWRInfinite from "swr/infinite";
 import useSWRMutation from "swr/mutation";
 import {
@@ -32,6 +33,8 @@ export function useMemberProfile(target: MemberProfileTarget) {
     profile?.roomId ? ["managed-room", profile.roomId] : null,
     () => fetchRoom(client, profile!.roomId!),
   );
+  const home = useSWR(profile?.roomId ? ["room-home", profile.roomId] : null,
+    () => fetchRoomHome(client, profile!.roomId!), { refreshInterval: 15000 });
   return {
     query,
     profilePath,
@@ -43,7 +46,7 @@ export function useMemberProfile(target: MemberProfileTarget) {
           .flatMap((page) => page.entries)
           .map((post) => [post.id, post]),
       ).values(),
-    ],
+    ].map(entry => ({ ...entry, unseenCount: home.data?.unseenEntries?.[entry.id] ?? 0 })),
     hasMore: Boolean(query.data?.at(-1) && nextMemberHistoryPage(query.data.at(-1)!)),
   };
 }

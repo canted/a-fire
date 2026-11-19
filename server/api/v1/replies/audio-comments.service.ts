@@ -51,8 +51,8 @@ export class AudioCommentsService {
     await this.parent(entryId, userId)
     const assetId = Number(input.assetId), seconds = Number(input.seconds)
     if (!Number.isSafeInteger(assetId) || assetId <= 0) throw new BadRequestException("Invalid audio")
-    await this.audio.getAudioAssetForUser(assetId, userId)
-    return this.replies.create(entryId, userId, { content: audioCommentDocument(entryId, assetId, seconds, input.body), status: "published" }, { assetId, seconds })
+    const asset = await this.audio.getAudioAssetForUser(assetId, userId)
+    return this.replies.create(entryId, userId, { content: audioCommentDocument(entryId, assetId, seconds, input.body, asset.blob.filename), status: "published" }, { assetId, seconds })
   }
   async update(entryId: number, replyId: number, userId: number, input: { body?: unknown; revision?: unknown; deleted?: unknown }) {
     const entry = await this.parent(entryId, userId)
@@ -67,7 +67,7 @@ export class AudioCommentsService {
     // Annotation rows may outlive a removed attachment; their Room reply remains editable.
     return this.replies.update(entry.id, replyId, userId, { expected_revision: input.revision,
       status: input.deleted === true ? "deleted" : "published",
-      ...(input.deleted === true ? { content: document?.content } : { content: entryContentAfterRichBodyEdit((document?.content ?? { type: "doc", content: [] }) as TiptapDoc, audioCommentDocument(entryId, annotation.audio_asset_id, annotation.anchor_ms / 1000, input.body)) }),
+      ...(input.deleted === true ? { content: document?.content } : { content: entryContentAfterRichBodyEdit((document?.content ?? { type: "doc", content: [] }) as TiptapDoc, audioCommentDocument(entryId, annotation.audio_asset_id, annotation.anchor_ms / 1000, input.body, historicalAnchor?.title)) }),
     })
   }
 }

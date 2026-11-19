@@ -1,3 +1,4 @@
+import { audioTimestampLabel, normalizeAudioSeconds } from "./audioTimestamp";
 export type TiptapMark = {
   type: string;
   attrs?: Record<string, unknown>;
@@ -43,7 +44,7 @@ export function plainTextFromTiptap(doc?: TiptapDoc | null): string {
     }
     if (node.type === "audioTimestamp") {
       const title = typeof node.attrs?.title === "string" && node.attrs.title.trim() ? node.attrs.title : "Audio";
-      parts.push(`${title} @ ${formatTiptapAudioSeconds(node.attrs?.seconds)}`);
+      parts.push(audioTimestampLabel(title, normalizeAudioSeconds(node.attrs?.seconds)));
       return;
     }
     if (node.type === "text" && typeof node.text === "string") {
@@ -54,12 +55,4 @@ export function plainTextFromTiptap(doc?: TiptapDoc | null): string {
   };
   doc.content.forEach(walk);
   return parts.join(" ").replace(/\s+/g, " ").trim();
-}
-
-function formatTiptapAudioSeconds(value: unknown): string {
-  const seconds = typeof value === "number" ? value : Number(value);
-  const wholeSeconds = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
-  const minutes = Math.floor(wholeSeconds / 60);
-  const remainder = wholeSeconds % 60;
-  return `${minutes}:${String(remainder).padStart(2, "0")}`;
 }

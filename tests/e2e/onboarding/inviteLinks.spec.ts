@@ -74,7 +74,7 @@ for (const width of [390, 1440]) {
       await invitee.reload();
       await expect(invitee.getByRole('button', { name: 'Add entry', exact: true })).toBeVisible();
       await expect(invitee.getByRole('heading', { name: `Welcome to ${roomName}.`, exact: true })).toHaveCount(0);
-      await expect(invitee.getByRole('button', { name: 'Room guide', exact: true })).toBeVisible();
+      await expect(invitee.getByRole('button', { name: 'Room guide', exact: true })).toBeHidden();
       if (browserName === 'chromium' && width === 390) {
         const cdp = await context.newCDPSession(invitee);
         await cdp.send('WebAuthn.enable');

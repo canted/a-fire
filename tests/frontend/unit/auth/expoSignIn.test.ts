@@ -4,12 +4,15 @@ const state = vi.hoisted(() => ({
   values: [] as unknown[],
   index: 0,
   signedIn: false,
+  restricted: false,
   replace: vi.fn(),
   request: vi.fn(),
   verify: vi.fn(),
+  logout: vi.fn().mockResolvedValue(undefined),
   passkey: vi.fn(),
 }));
 vi.mock("../../../../frontend/node_modules/react", () => ({
+  useEffect: (effect: () => void) => effect(),
   useState: (initial: unknown) => [
     state.values[state.index++] ?? initial,
     vi.fn(),
@@ -44,8 +47,9 @@ vi.mock("../../../../frontend/src/components/Input", () => ({
 vi.mock("../../../../frontend/src/components/Fire", () => ({ Fire: "Fire" }));
 vi.mock("../../../../frontend/src/styles/layout", () => ({ layout: {} }));
 vi.mock("../../../../frontend/src/hooks/useSession", () => ({
-  useSession: () => ({ ready: true, signedIn: state.signedIn }),
+  useSession: () => ({ ready: true, signedIn: state.signedIn, restricted: state.restricted }),
   useAuthentication: () => ({
+    logout: { trigger: state.logout },
     request: { trigger: state.request },
     verify: { trigger: state.verify },
   }),
@@ -65,6 +69,7 @@ afterEach(() => {
   state.values = [];
   state.index = 0;
   state.signedIn = false;
+  state.restricted = false;
   vi.clearAllMocks();
 });
 it("moves a successful code request to the reloadable verification URL with safe intent", async () => {
@@ -165,7 +170,7 @@ it("gives the standalone sign-in page an identity heading and keeps failure guid
   expect(
     nodes.find((item) => item.props.accessibilityRole === "header").props
       .children,
-  ).toBe("A Fire");
+  ).toBe("a fire");
   expect(
     nodes.findIndex((item) => item.props.accessibilityRole === "alert"),
   ).toBeLessThan(nodes.findIndex((item) => item.type === "Button"));
@@ -180,4 +185,25 @@ it("makes email continuation primary and places passkey retry after it", () => {
     ),
   ).toEqual(["Sign in", "Use a passkey"]);
   expect(buttons[1].props.emphasis).toBe("link");
+});
+
+it("keeps an existing session on the code entry screen until verification", () => {
+  state.signedIn = true;
+  state.params = { email: "real@example.com" };
+  expect(SignInScreen({ initialVerify: true }).type).not.toBe("Redirect");
+  expect(state.verify).not.toHaveBeenCalled();
+});
+it("allows a demo user to start real account sign-in", () => {
+  state.signedIn = true;
+  state.restricted = true;
+  expect(SignInScreen().type).not.toBe("Redirect");
+});
+
+it("ends the Expo demo when arriving from a public-site email challenge", () => {
+  state.signedIn = true;
+  state.restricted = true;
+  state.params = { email: "real@example.com" };
+  expect(SignInScreen({ initialVerify: true }).type).not.toBe("Redirect");
+  expect(state.logout).toHaveBeenCalledOnce();
+  expect(state.verify).not.toHaveBeenCalled();
 });

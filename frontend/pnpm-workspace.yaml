@@ -5,6 +5,13 @@ packages:
 overrides:
   '@tiptap/extension-bubble-menu': 3.30.5
   '@tiptap/extension-floating-menu': 3.30.5
+  # Patched transitive tooling dependencies; keep the Expo SDK/runtime pinned.
+  'uuid@<11.1.1': 11.1.1
+  'decode-uri-component@<=0.5.0': 0.5.1
+  'node-forge@<1.4.3': 1.4.3
+  'glob@>=9.0.0 <=14.0.1': 14.0.2
+  'minimatch@>=7.0.0 <11.0.1': 11.0.1
+  'zod@<4.6.6': 4.6.6
 registries:
   default: https://registry.npmjs.org/
 blockExoticSubdeps: true

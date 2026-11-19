@@ -13,7 +13,7 @@ const replies: Reply[] = [
   { id: 401, status: 'published', created_at: '2026-10-28T12:15:00Z', user: { id: 2, username: 'Maya' }, content: text('The open sky gives the trees room to breathe.') },
   { id: 402, status: 'published', created_at: '2026-10-28T12:16:00Z', user: { id: 3, username: 'Jon' }, content: { type: 'doc', content: [{ type: 'image', attrs: { src: '/wall-study.jpg', width: 843, height: 1116, alt: 'A visual response to the river study' } }, ...text('This is the part I kept returning to.').content] } },
 ];
-function Fixture({ unavailable = false, missingSource = false, readOnly = false, empty = false, longName = false, audio = false, statement = false, standalone = false }: { unavailable?: boolean; missingSource?: boolean; readOnly?: boolean; empty?: boolean; longName?: boolean; audio?: boolean; statement?: boolean; standalone?: boolean }) {
+function Fixture({ unavailable = false, missingSource = false, readOnly = false, empty = false, longName = false, audio = false, timestamp = false, statement = false, standalone = false }: { unavailable?: boolean; missingSource?: boolean; readOnly?: boolean; empty?: boolean; longName?: boolean; audio?: boolean; timestamp?: boolean; statement?: boolean; standalone?: boolean }) {
   const [cache] = useState(() => new Map());
   const [closed, setClosed] = useState(false);
   const data: EntryShowResponse = {
@@ -24,9 +24,9 @@ function Fixture({ unavailable = false, missingSource = false, readOnly = false,
       feedback_request: normalizeFeedbackRequest(), viewer_access: { kind: readOnly ? 'visitor' : 'member', can_write: !readOnly, can_reply: !readOnly },
       can_keep_replies: !missingSource && !readOnly, ...(missingSource ? {} : { keep_project_id: 201, source_entry_id: 302 }),
     },
-    replies: { data: empty ? [] : audio ? [{ ...replies[0], content: { type: "doc", content: [{ type: "audio", attrs: { audioAssetId: 99001 } }] } }] : replies, pagination: { page: 1, per_page: 50, next_page: null } },
+    replies: { data: empty ? [] : timestamp ? [{ ...replies[0], content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "audioTimestamp", attrs: { audioAssetId: "99001", title: "mailboxing v4.mp3", seconds: 3.7, sourcePath: "/app/entries/301" } }, { type: "text", text: " the tone gets a bit wonky here. maybe try a different sample" }] }] } }] : audio ? [{ ...replies[0], content: { type: "doc", content: [{ type: "audio", attrs: { audioAssetId: 99001 } }] } }] : replies, pagination: { page: 1, per_page: 50, next_page: null } },
   };
-  const fallback = { [unstable_serialize(['post', '301'])]: data, memberships: { user: { id: readOnly ? 4 : 1, username: readOnly ? 'Visitor' : 'Alex' }, memberships: [] } };
+  const fallback = { [unstable_serialize(['unseen-count'])]: { total: 1, entries: 0, replies: 1, replyIdsByEntry: { "301": [401] } }, [unstable_serialize(['post', '301'])]: data, memberships: { user: { id: readOnly ? 4 : 1, username: readOnly ? 'Visitor' : 'Alex' }, memberships: [] } };
   const screen = closed ? <Text style={layout.text}>Returned to the collection in this preview.</Text>
     : <EntryFlow id="301" embedded={!standalone} onBack={() => setClosed(true)} onClose={() => setClosed(true)} />;
   return <SWRConfig value={{ provider: () => cache, fallback, isPaused: () => true, revalidateOnMount: false, revalidateOnFocus: false, revalidateOnReconnect: false }}>
@@ -45,3 +45,7 @@ export const AudioReply = () => <Fixture audio />;
 export const ArtistStatement = () => <Fixture statement />;
 
 export const SharedEntryFeedback = () => <Fixture standalone />;
+
+export const TimestampFeedback = () => <Fixture standalone statement timestamp />;
+
+export const UnseenReplyWithSaveStar = () => <Fixture standalone />;

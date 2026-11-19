@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Path, Polyline } from "react-native-svg";
-import { BandMeter } from "./BandMeter";
+import { BandMeter, type BandMeterTreatment } from "./BandMeter";
 import { Button } from "../../components/Button";
 import { createColorCube, WAVEFORM_PALETTE } from "../../lib/spectralWaveform";
 import type { AudioSpectrum } from "../../../../types/audio-spectrum";
@@ -10,16 +10,16 @@ import { tokens } from "../../styles/tokens";
 
 const color = createColorCube(WAVEFORM_PALETTE);
 const AudioAssetMediaViewer = lazy(() => import("./EntryMediaViewer").then(module => ({ default: module.AudioAssetMediaViewer })));
-export type NowPlayingTreatment = "equalizer" | "trace" | "bloom" | "sculpted-bloom" | "flame" | "ember-flame" | "audio-flame" | "expressive-bloom" | "rising-bloom" | "band-bloom";
+export type NowPlayingTreatment = "equalizer" | BandMeterTreatment | "trace" | "bloom" | "sculpted-bloom" | "flame" | "ember-flame" | "audio-flame" | "expressive-bloom" | "rising-bloom" | "band-bloom";
 type Props = { treatment: NowPlayingTreatment; spectrum?: AudioSpectrum; position: number;
-  duration: number; playing: boolean; reducedMotion: boolean; assetId: string; title: string; size?: 24 | 64 };
+  duration: number; playing: boolean; reducedMotion: boolean; assetId: string; title: string; silent?: boolean; size?: 24 | 64 };
 
 /** Experimental icon treatments. The production waveform remains AudioWaveform. */
-export function NowPlayingStudyButton({ treatment, spectrum, position, duration, playing, reducedMotion, assetId, title, size = 24 }: Props) {
+export function NowPlayingStudyButton({ treatment, spectrum, position, duration, playing, reducedMotion, assetId, title, silent = false, size = 24 }: Props) {
   const [open, setOpen] = useState(false);
   // Reduced motion retains a recognizable, completely still spectral glyph.
   const time = reducedMotion ? duration / 2 : position;
-  const frame = sampleNowPlayingSpectrum(spectrum, time, duration);
+  const frame = silent ? { peak: 0, bands: [0, 0, 0] as [number, number, number] } : sampleNowPlayingSpectrum(spectrum, time, duration);
   const tint = color(frame.bands);
   const envelope = useMemo(() => treatment === "expressive-bloom" ? attackReleaseSpectrum(spectrum, duration) : undefined,
     [treatment, spectrum, duration]);
@@ -50,7 +50,7 @@ export function NowPlayingStudyButton({ treatment, spectrum, position, duration,
       accessibilityLabel={`${playing ? "Now playing" : "Audio paused"}: ${title}. Open media viewer`}
       onPress={() => setOpen(true)}>
       <View pointerEvents="none" style={!playing ? styles.paused : undefined}>
-        {treatment === "equalizer" ? <BandMeter frame={frame} size={size} /> : <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+        {["equalizer", "joined", "uneven", "baseline", "five"].includes(treatment) ? <BandMeter frame={frame} size={size} treatment={treatment === "equalizer" ? undefined : treatment as BandMeterTreatment} /> : <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
           {treatment === "trace" && <>
             {Array.from({ length: 12 }, (_, i) => <Polyline key={i}
               points={tail.slice(i * 8, i * 8 + 9).map(point => `${point.x},${point.y}`).join(" ")}

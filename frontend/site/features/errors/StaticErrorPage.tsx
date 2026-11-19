@@ -13,7 +13,7 @@ export function StaticErrorPage({ statusCode, title, message, detail }: StaticEr
   return (
     <div className={styles.page}>
       <div className={styles.content}>
-        <p className={styles.eyebrow}>A Fire</p>
+        <p className={styles.brand}>a fire</p>
         <div className={styles.errorContent}>
           <p className={styles.status}>{statusCode}</p>
           <h1 className={styles.title}>{title}</h1>

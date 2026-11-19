@@ -274,7 +274,7 @@ export function ProfileOnboardingScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[layout.section]}
       >
-        <Text accessibilityRole="header" style={layout.title}>
+        <Text accessibilityRole="header" style={roomId && membership?.room.name ? layout.objectName : layout.pageTitle}>
           {roomId
             ? membership?.room.name || "Room appearance"
             : "Set up your account"}

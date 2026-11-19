@@ -64,20 +64,19 @@ export function AudioMedia({
   const completeSpectrum = spectrum.data?.version === AUDIO_SPECTRUM_VERSION && spectrum.data.status === "ready" && Boolean(spectrum.data.peaks?.length);
   const recordingPreview = useRecordingPreview(asset.id, completeSpectrum);
   const playback = useAudioPlayback();
+  const [pausedSeek, setPausedSeek] = useState<{ assetId: number; seconds: number }>();
   const current = playback.targetId === String(asset.id);
   const playing = current && playback.playing;
-  const position = current ? playback.position : 0;
-  const duration = current
+  const pendingSeconds = pausedSeek?.assetId === asset.id ? pausedSeek.seconds : undefined;
+  const position = current ? playback.position : pendingSeconds ?? 0;
+  const duration = current && Number.isFinite(playback.duration) && playback.duration > 0
     ? playback.duration
     : (asset.duration_ms ?? 0) / 1000;
   const error = current && playback.error;
   const seek = (seconds: number) => {
-    if (current) playback.seek(seconds);
-    else
-      void playback.play(String(asset.id), {
-        startAt: Math.max(0, Math.min(duration, seconds)),
-        audioNodeId, ...(entryId ? { entryId } : {}),
-      });
+    const next = Math.max(0, Math.min(duration, seconds));
+    if (current) playback.seek(next);
+    else setPausedSeek({ assetId: asset.id, seconds: next });
   };
   const seekControl = useAudioSeekControl({
     position,
@@ -88,7 +87,7 @@ export function AudioMedia({
   const toggle = () =>
     playing
       ? playback.pause()
-      : playback.play(String(asset.id), { startAt: seconds, audioNodeId, ...(entryId ? { entryId } : {}) });
+      : playback.play(String(asset.id), { startAt: current ? position : pendingSeconds ?? seconds, audioNodeId, ...(entryId ? { entryId } : {}) });
   const compactWaveform = <AudioWaveform
     height={tileLayout ? "100%" : 60}
     spectrum={spectrum.data}
@@ -96,7 +95,7 @@ export function AudioMedia({
     peaks={recordingPreview?.peaks}
     progress={!previewOnly && current && (expanded || playing || position > 0) ? (duration ? position / duration : 0) : undefined}
   />;
-  const transport = (<View style={[tileLayout && audioStyles.audioControls, compact && !tiled && audioStyles.inlineControls]}>
+  const transport = (<View pointerEvents="box-none" style={[tileLayout && audioStyles.audioControls, compact && !tiled && audioStyles.inlineControls]}>
             <MediaPlayControl
               size={tileLayout ? "small" : "regular"}
               background={tileLayout ? tokens.mediaTileControl : "rgba(0, 0, 0, 0.5)"}
@@ -107,10 +106,12 @@ export function AudioMedia({
                 onPress: () => { void toggle(); },
               })}
             />
+            <View pointerEvents={onOpen && !previewOnly ? "none" : "auto"} style={styles.transportDetails}>
             <Text style={[layout.muted, tileLayout && audioStyles.controlTime]}>
               {time(!previewOnly && current ? position : duration)}
             </Text>
             {compact && !tiled && !previewOnly && <Text numberOfLines={1} style={audioStyles.filename}>{asset.title || "Audio"}</Text>}
+            </View>
           </View>);
   return (
     <View style={tiled && { height: "100%" }}><View style={[audioStyles.audio, expanded && styles.expandedAudio, tileLayout && audioStyles.tileAudio, compact && !tiled && audioStyles.inlineAudio, audioSurface === "raised" && audioStyles.raisedAudio]}>
@@ -137,7 +138,7 @@ export function AudioMedia({
           {!previewOnly && expanded && !tiled && <Text style={[layout.text, expanded && styles.audioTitle]}>{asset.title || "Audio"}</Text>}
           {expanded && !previewOnly ? (
             <View style={styles.timeline} onLayout={event => setTimelineWidth(event.nativeEvent.layout.width)}>
-              <AudioTimelineViewport full={fullWaveform} position={position} duration={duration} onSeek={seek} onInteract={playback.pause}
+              <AudioTimelineViewport full={fullWaveform} position={position} duration={duration} onSeek={seek} disabled={playing} onInteract={() => {}}
                 reducedMotion={reducedMotion} control={seekControl}>
                 {(worldWidth, viewportWidth) => <View style={{ width: worldWidth }}>
                   <AudioWaveform height={220} spectrum={spectrum.data} recordingPreview={Boolean(recordingPreview)} peaks={recordingPreview?.peaks} annotationPositions={audioTimelinePositions} annotationEdge="top" annotationStarts={audioTimelineStarts} contourColor={tokens.ink} edgeToEdge />
@@ -154,8 +155,8 @@ export function AudioMedia({
             </View>
           ) : onOpen && !previewOnly ? (
             <Button emphasis="bare" accessibilityLabel="Open audio in media viewer"
-              style={[audioStyles.waveform, styles.waveformOpen]} onPress={onOpen}>
-              <View pointerEvents="none" style={{ width: '100%', height: '100%' }}>{compactWaveform}</View>
+              style={[StyleSheet.absoluteFill, styles.waveformOpen]} onPress={onOpen}>
+              <View pointerEvents="none" style={audioStyles.waveform}>{compactWaveform}</View>
             </Button>
           ) : (
             <View style={tileLayout && audioStyles.waveform}>
@@ -332,6 +333,7 @@ const styles = StyleSheet.create({
   zoomControl: { width: 48, minWidth: 48, height: 48, backgroundColor: "transparent" },
   skipControl: { width: 48, minWidth: 48, height: 48, backgroundColor: tokens.surface },
   transport: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 24, paddingVertical: 12 },
+  transportDetails: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 0 },
   waveformOpen: { paddingHorizontal: 0, paddingVertical: 0, borderRadius: 0 },
   retry: { minHeight: 48 },
   failedVideo: { opacity: 0 },

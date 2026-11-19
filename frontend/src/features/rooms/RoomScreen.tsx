@@ -1,3 +1,4 @@
+import { useUnseenCount } from "../../hooks/useNotices";
 import { Toast } from "../../components/Toast";
 import { RoomLoading } from "./RoomLoading";
 import { RoomHeader } from "./RoomHeader";
@@ -59,7 +60,7 @@ export function RoomScreen({ chatOpen = true, covered = false, routeParams, room
         detailsOpen={false} shelfOpen={false} hasSides={false} detailsRef={null} shelfRef={null}
         onBack={navigation.home} backLabel="Back to Home" onDetails={() => {}} onShelf={() => {}} />
       {visit.error ? <View style={[layout.content, layout.section]}>
-        <Text accessibilityRole="header" style={layout.title}>{visit.denied ? "Room unavailable" : "Could not load Room"}</Text>
+        <Text accessibilityRole="header" style={layout.pageTitle}>{visit.denied ? "Room unavailable" : "Could not load Room"}</Text>
         <Text accessibilityRole="alert" style={layout.text}>{visit.denied ? "This visit is unavailable. You may need to knock again." : "There was a problem loading this Room. Please try again."}</Text>
         <Button emphasis="outline" onPress={visit.retry}>{visit.denied ? "Check access again" : "Try again"}</Button>
       </View> : <RoomLoading />}
@@ -79,6 +80,7 @@ export function RoomScreen({ chatOpen = true, covered = false, routeParams, room
 }
 export function RoomFlow({ id, chatOpen, covered, routeParams }: { id: string; chatOpen: boolean; covered: boolean; routeParams?: RoomRouteParams }) {
   const router = useRouter();
+  const unseen = useUnseenCount(!covered);
   const [sharing, setSharing] = useState(false);
   const navigation = useRoomNavigation();
   const localParams = useLocalSearchParams<RoomRouteParams>();
@@ -185,7 +187,7 @@ export function RoomFlow({ id, chatOpen, covered, routeParams }: { id: string; c
           <Button emphasis="link" onPress={() => navigation.home()}>
             Back to Home
           </Button>
-          <Text accessibilityRole="header" style={layout.title}>
+          <Text accessibilityRole="header" style={layout.pageTitle}>
             Room unavailable
           </Text>
           <Text accessibilityRole="alert" style={layout.text}>
@@ -232,9 +234,9 @@ export function RoomFlow({ id, chatOpen, covered, routeParams }: { id: string; c
         chatTrigger={chatTrigger}
         home={<>
           {Boolean(workspace.walls.closeError) && <Text accessibilityRole="alert" style={[layout.content, layout.muted]}>{workspace.walls.closeError}</Text>}
-          <RoomHome query={home} onGuide={onboarding?.startGuide} hasHistory={Boolean(workspace.walls.walls.data?.walls.length)} historyRef={chatOpen ? undefined : workspace.wallRef}
+          <RoomHome query={home} hasHistory={Boolean(workspace.walls.walls.data?.walls.length)} historyRef={chatOpen ? undefined : workspace.wallRef}
             openEntry={(entry, reply) => navigation.destination(`/app/entries/${entry.id}${reply ? `?reply=${encodeURIComponent(reply)}` : ""}`)}
-            openUnseen={entryIds => navigation.destination(entryIds.length === 1 ? `/app/entries/${entryIds[0]}` : "/app/notices")}
+            onAllNotices={() => navigation.destination("/app/notices")} unseenCount={unseen.data?.total}
             openHistory={workspace.openWall} />
           {sharing && <ProjectSharePicker room={id} roomName={title} onClose={() => setSharing(false)} create={() => { setSharing(false); navigation.destination(`/app/rooms/${id}/new-entry`); }} />}
           {!chatOpen && !detailsOpen && !shelfOpen && !wallOpen && <ViewportToolbar presentation="actions"
@@ -262,7 +264,7 @@ export function RoomFlow({ id, chatOpen, covered, routeParams }: { id: string; c
         <View pointerEvents="none" style={styles.drawerHeading}>
           <Text accessibilityRole="header" style={styles.chatLabel}>Chat</Text>
         </View>
-        <Button ref={chatOpen ? workspace.wallRef : undefined} emphasis="ghost" style={styles.closeChat} accessibilityLabel="Close chat" onPress={closeChat}><Icon name="x" size={22} /></Button>
+        <Button ref={chatOpen ? workspace.wallRef : undefined} emphasis="ghost" style={layout.floatingClose} accessibilityLabel="Close chat" onPress={closeChat}><Icon name="x" size={22} /></Button>
         {!geometry.keyboardOpen && <View style={layout.content}><RoomRoundContext query={home} compact /></View>}
         <Toast message={saveFeedback.data || reading.notice} onDismiss={() => { if (saveFeedback.data) void saveFeedback.mutate(null, { revalidate: false }); else reading.dismissNotice(); }} />
         <Toast placement="top" message={room.connection === "live" ? null
@@ -301,7 +303,7 @@ export function RoomFlow({ id, chatOpen, covered, routeParams }: { id: string; c
               viewabilityConfig={exposure.viewabilityConfig}
               onViewableItemsChanged={exposure.onViewableItemsChanged}
               keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag"
+              keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}
               maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
               onScrollBeginDrag={reading.beginReading}
               {...(Platform.OS === "web"
@@ -368,7 +370,6 @@ const styles = StyleSheet.create({
   drawerHeading: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 0, alignItems: "center", justifyContent: "center", height: 52, backgroundColor: "transparent" },
   chatViewport: { zIndex: 1 },
   chatLabel: { fontFamily: "Lato", fontSize: 14, color: "rgb(200, 200, 200)" },
-  closeChat: { zIndex: 3, backgroundColor: tokens.raisedSurface, position: "absolute", top: 4, right: 4, width: 44, height: 44, minHeight: 44, padding: 0, borderRadius: 22 },
   saveFeedback: {
     flexDirection: "row",
     alignItems: "center",

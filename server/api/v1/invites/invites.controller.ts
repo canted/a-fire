@@ -19,6 +19,16 @@ export class InvitesController {
   @Inject(InvitesService)
   private readonly invitesService!: InvitesService
 
+  @Get("incoming")
+  incoming(@Req() request: RequestWithUser) {
+    return this.invitesService.incoming(request.user?.id ?? 0)
+  }
+
+  @Post("incoming/:kind/:id/:action")
+  respond(@Param("kind") kind: string, @Param("id") id: string, @Param("action") action: "accept" | "decline", @Req() request: RequestWithUser) {
+    return this.invitesService.respond(request.user?.id ?? 0, kind, Number(id), action)
+  }
+
   @Get("suggestions")
   async suggestions(
     @Query("room_id") roomId?: string,

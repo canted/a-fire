@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useAuthentication, useSession } from "./useSession";
 import { usePasskeySignIn } from "./usePasskeys";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { validEmail } from "../lib/invitePresentation";
+
 // Matches the auth service's minimum interval; the server still enforces its limits.
 const RESEND_INTERVAL_MS = 30_000;
 
@@ -36,7 +37,7 @@ export function useInvitationAuthentication({ invitation, onAuthenticated }: {
   }, [sent, resendAt]);
   const unavailable = !session.ready || Boolean(session.error);
   const isBusy = busy || request.isMutating || verify.isMutating || passkey.isMutating;
-  const emailValid = EMAIL_PATTERN.test(email.trim());
+  const emailValid = validEmail(email);
   const alreadyAuthenticated = session.signedIn || authenticated.current;
   const canSubmit = !unavailable && !isBusy && (alreadyAuthenticated || (sent ? code.length === 6 : emailValid));
   const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));

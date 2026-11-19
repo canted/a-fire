@@ -19,10 +19,10 @@ it('keeps shell and portal geometry aligned through keyboard resize, pan, rotati
   container = document.createElement('div'); document.body.append(container); root = createRoot(container);
   await act(async () => root.render(h('main', null, h('textarea'), h(Surface, { name: 'shell' }), h(Surface, { name: 'portal' }))));
   container.querySelector('textarea')!.focus();
-  await act(async () => { viewport.height = 410; viewport.offsetTop = 24; viewport.dispatchEvent(new Event('resize')); vi.advanceTimersByTime(300); });
+  await act(async () => { viewport.height = 410; viewport.offsetTop = 24; viewport.pageTop = window.scrollY + viewport.offsetTop; viewport.dispatchEvent(new Event('resize')); vi.advanceTimersByTime(32); });
   const states = () => [...container.querySelectorAll('output')].map(e => JSON.parse(e.textContent!));
   expect(states()).toEqual([expect.objectContaining({ height: 410, offsetTop: 24, keyboardOpen: true }), expect.objectContaining({ height: 410, offsetTop: 24, keyboardOpen: true })]);
-  await act(async () => { viewport.height = 300; viewport.offsetTop = 0; window.dispatchEvent(new Event('orientationchange')); vi.advanceTimersByTime(300); });
+  await act(async () => { viewport.height = 300; viewport.offsetTop = 0; viewport.pageTop = window.scrollY; window.dispatchEvent(new Event('orientationchange')); vi.advanceTimersByTime(300); });
   expect(states()[0]).toEqual(states()[1]); expect(states()[0].height).toBe(300);
   container.querySelector('textarea')!.blur();
   await act(async () => { window.dispatchEvent(new Event('pageshow')); vi.advanceTimersByTime(1200); });

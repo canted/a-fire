@@ -1,5 +1,5 @@
 import { ReadableStream } from 'node:stream/web';
-import { SessionTransport, type Tokens, type SessionStorage } from '../../../../frontend/src/lib/api/transport';
+import { sessionIsRestricted, SessionTransport, type Tokens, type SessionStorage } from '../../../../frontend/src/lib/api/transport';
 import { fetchLiveRoomPage, mergeRoomMessages, type RoomMessage, type RoomPage } from '../../../../frontend/src/lib/api/room';
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 function setup() {
@@ -180,4 +180,24 @@ it.each(['options', 'verify'])('does not rotate an old session or retry a failed
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0][0]).toBe(`https://example.test/api/v1/auth/passkeys/authentication/${endpoint}`);
   expect((await storage.read())?.refreshToken).toBe('refresh-1');
+});
+
+it('leaves existing credentials untouched when an explicitly public extension request is rejected', async () => {
+  const { client, storage } = setup();
+  const before = await storage.read();
+  const fetcher = vi.fn(async (_url: RequestInfo | URL, _options?: RequestInit) => json({ message: 'Link expired' }, 401));
+  vi.stubGlobal('fetch', fetcher);
+  await expect(client.post('/v1/example-extension/exchange', { secret: 'test-link' }, { authentication: 'public' })).rejects.toMatchObject({ status: 401 });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls[0][1]?.headers).not.toHaveProperty('Authorization');
+  expect(fetcher.mock.calls[0][1]).not.toHaveProperty('authentication');
+  expect(await storage.read()).toEqual(before);
+});
+
+it('marks restricted sessions only as a presentation privacy hint', () => {
+  const token = (claims: unknown) => ({ accessToken: `header.${btoa(JSON.stringify(claims))}.signature`, refreshToken: 'refresh' });
+  expect(sessionIsRestricted(token({ sub: '1' }))).toBe(false);
+  expect(sessionIsRestricted(token({ sub: '1', demo: 'session' }))).toBe(true);
+  expect(sessionIsRestricted(token({ sub: '1', restriction: { kind: 'limited' } }))).toBe(true);
+  expect(sessionIsRestricted(null)).toBe(false);
 });

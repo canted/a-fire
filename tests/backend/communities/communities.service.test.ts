@@ -332,6 +332,8 @@ describe("CommunitiesService", () => {
         notification_event: {
           id: 12,
           event_type: "reply_created",
+          actor: { username: "Rowan" },
+          room: { name: "Lanterns", porosity: "open" },
           entry_id: 183,
           payload: { replyId: 7 },
           target_path: "/app/entries/183#reply-7",
@@ -375,6 +377,8 @@ describe("CommunitiesService", () => {
         notification_event: {
           select: {
             id: true,
+            actor: { select: { username: true } },
+            room: { select: { name: true, porosity: true } },
             event_type: true,
             entry_id: true,
             payload: true,
@@ -419,7 +423,7 @@ describe("CommunitiesService", () => {
           entry_id: 183,
           reply_id: "7",
           link_path: "/app/entries/183#reply-7",
-          link_label: "Reply 7",
+          link_label: "Rowan replied in Lanterns",
           content_seen: true,
         },
       ],

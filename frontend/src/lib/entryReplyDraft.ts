@@ -11,6 +11,7 @@ export function seedAudioReply(
   post: string,
   audio: string,
   seconds: number,
+  title?: string,
 ): Partial<RoomDraft> {
   if (
     !/^[1-9]\d*$/.test(audio) ||
@@ -24,6 +25,7 @@ export function seedAudioReply(
   return {
     prefix: buildAudioTimestampDoc({
       audioAssetId: audio,
+      title,
       seconds,
       href: buildAudioTimestampPath(`/app/entries/${post}`, {
         audioAssetId: audio,

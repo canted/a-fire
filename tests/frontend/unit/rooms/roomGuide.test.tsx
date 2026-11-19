@@ -17,7 +17,7 @@ afterEach(async () => {
 
 it("skips unavailable Room controls, supports Back, and completes without requiring a post", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
     return { x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 40, width: this.style.display === "none" ? 0 : 100, height: 40, toJSON() {} };
   });
   const host = document.createElement("div"); document.body.append(host);
@@ -48,7 +48,7 @@ it("skips unavailable Room controls, supports Back, and completes without requir
   expect(guide!.step).toBeUndefined();
 });
 
-it("allows real Room clicks through and dismisses the nonmodal guide on outside tap or Escape", async () => {
+it("keeps the nonmodal guide open during Room interactions and dismisses it on Escape", async () => {
   const host = document.createElement("div"); document.body.append(host);
   const close = vi.fn(); const navigate = vi.fn();
   root = createRoot(host);
@@ -61,8 +61,8 @@ it("allows real Room clicks through and dismisses the nonmodal guide on outside 
   expect(close).not.toHaveBeenCalled();
   const chat = host.querySelector("button")!;
   await act(async () => { chat.dispatchEvent(new Event("pointerdown", { bubbles: true })); chat.click(); });
-  expect(close).toHaveBeenCalledTimes(1);
+  expect(close).not.toHaveBeenCalled();
   expect(navigate).toHaveBeenCalledTimes(1);
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  expect(close).toHaveBeenCalledTimes(2);
+  expect(close).toHaveBeenCalledTimes(1);
 });

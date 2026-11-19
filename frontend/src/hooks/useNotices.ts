@@ -1,3 +1,4 @@
+import useSWR from "swr";
 import useSWRInfinite from "swr/infinite";
 import useSWRMutation from "swr/mutation";
 import { useSWRConfig } from "swr";
@@ -49,4 +50,18 @@ export function useNotices() {
       return seen.trigger(arg).then(() => {});
     },
   };
+}
+
+export type UnseenContentCount = {
+  total: number;
+  entries: number;
+  replies: number;
+  replyIdsByEntry?: Record<string, number[]>;
+};
+
+/** The same authorized content/read-receipt count used across rooms. */
+export function useUnseenCount(enabled = true) {
+  return useSWR<UnseenContentCount>(enabled ? ["unseen-count"] : null,
+    () => client.get<UnseenContentCount>("/v1/unseen/count"),
+    { refreshInterval: 15000 });
 }

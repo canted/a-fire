@@ -1,4 +1,4 @@
-import { test, expect } from "../fixtures/integration";
+import { expect, test } from "../fixtures/integration";
 import { createUserCommunityFixture } from "../fixtures/factory";
 import { prisma } from "../factories";
 import { E2E_MEMBER_EMAIL } from "../config";

@@ -23,6 +23,7 @@ export async function canEditEntryReply(
   access: RoomAccessService,
   reply: { user_id: number | null; status: string; entry: ReplyEntry | null } | null,
   userId: number,
+  database?: Prisma.TransactionClient,
 ): Promise<boolean> {
-  return Boolean(reply && reply.user_id === userId && ["draft", "published"].includes(reply.status) && await canReplyToEntry(access, reply.entry, userId))
+  return Boolean(reply && reply.user_id === userId && ["draft", "published"].includes(reply.status) && await canReplyToEntry(access, reply.entry, userId, database))
 }

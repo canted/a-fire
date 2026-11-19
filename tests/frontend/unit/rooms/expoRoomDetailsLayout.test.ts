@@ -1,3 +1,4 @@
+import type { RoomPayload } from "../../../../frontend/src/lib/api/rooms";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Root } from "react-dom/client";
 const mocks = vi.hoisted(() => ({ ancestor: vi.fn(), open: vi.fn() }));
@@ -46,7 +47,7 @@ vi.mock("../../../../frontend/src/components/PopupMenu", () => ({ PopupMenu: () 
 vi.mock("../../../../frontend/src/lib/chatFiles", () => ({ releaseChatFile: vi.fn() }));
 vi.mock("../../../../frontend/src/features/invites/RoomInvitesScreen", () => ({ RoomInvites: () => null }));
 vi.mock("../../../../frontend/src/hooks/useRoomManagement", () => ({ useRoomManagement: () => ({
-  room: { data: { id: 4, name: "Studio", replySettings: { replyMode: "simple" } } },
+  room: { data: { id: 4, owner_id: 1, name: "Studio", replySettings: { replyMode: "simple" } } },
   members: {}, joins: {}, knocks: {}, allowed: true, host: false,
 }) }));
 const expo = "../../../../frontend";
@@ -59,7 +60,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root;
 afterEach(async () => { await act(async () => root?.unmount()); vi.clearAllMocks(); });
 const details = {
-  room: { data: { id: 4, name: "Studio", porosity: "closed", access: { kind: "member", can_manage: true, can_view_notes: true } } },
+  room: { data: { id: 4, owner_id: 1, name: "Studio", porosity: "closed", access: { kind: "member", can_manage: true, can_view_notes: true, can_create_adjacent_room: true, can_write_wall: true, can_participate_rounds: true } } satisfies RoomPayload },
   members: { data: { members: [] } }, sides: { data: { adjacent_rooms: [] } }, action: {}, ancestry: {},
 };
 async function render(element: React.ReactNode) {

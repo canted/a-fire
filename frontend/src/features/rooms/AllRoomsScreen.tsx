@@ -1,4 +1,7 @@
+import { PageScrollView } from "../../components/PageScrollView";
 import { HomeNavigationList } from "../home/HomeNavigationList";
+import { useLocalSearchParams } from "expo-router";
+import { RoomInvitations } from "./RoomInvitations";
 import { ActivityIndicator, Text, View } from "react-native";
 import { ViewportShell } from "../../components/ViewportShell";
 import { Button } from "../../components/Button";
@@ -10,6 +13,7 @@ import { layout } from "../../styles/layout";
 import { type EntryCardTreatment } from "../home/homeProjectStyles";
 
 export function AllRoomsScreen() {
+  const params = useLocalSearchParams<{ invitations?: string }>();
   const rooms = useRooms();
   const navigation = useRoomNavigation();
   return (
@@ -36,6 +40,8 @@ export function AllRoomsScreen() {
           <Icon name="plusBold" size={20} />
         </Button>
       </View>
+      <PageScrollView>
+        <RoomInvitations initiallyExpanded={params.invitations === "1"} onAccept={id => navigation.enter(String(id))} />
       {rooms.isLoading && (
         <ActivityIndicator accessibilityLabel="Loading rooms" />
       )}
@@ -53,14 +59,16 @@ export function AllRoomsScreen() {
           </Button>
         </View>
       ) : (
-        <View style={[layout.content, { flex: 1 }]}>
+        <View>
           <RoomList
             rooms={rooms.data?.rooms ?? []}
             loading={rooms.isLoading}
+            scrollable={false}
             onOpen={(id) => navigation.enter(id)}
           />
         </View>
       )}
+      </PageScrollView>
     </ViewportShell>
   );
 }
@@ -71,11 +79,13 @@ export function RoomList({
   loading = false,
   onOpen,
   treatment,
+  scrollable = true,
 }: {
   rooms: NonNullable<ReturnType<typeof useRooms>["data"]>["rooms"];
   loading?: boolean;
   onOpen: (id: string) => void;
   treatment?: EntryCardTreatment;
+  scrollable?: boolean;
 }) {
   return (
     <HomeNavigationList
@@ -93,7 +103,7 @@ export function RoomList({
       }))}
       onOpen={onOpen}
       treatment={treatment}
-      scrollable
+      scrollable={scrollable}
       accessibilityLabel="All Rooms"
       empty={
         !loading ? (

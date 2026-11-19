@@ -1,6 +1,13 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { Root } from "react-dom/client";
 const state = vi.hoisted(() => ({ record: vi.fn(), pick: vi.fn() }));
+// Avatar loading is covered separately; keep real autocomplete labels and composer behavior here.
+vi.mock("../../../../frontend/src/components/UserAvatar", () => ({ UserAvatar: () => null }));
+vi.mock("../../../../frontend/src/components/RoomIcon", () => ({ RoomIcon: () => null }));
+vi.mock("../../../../frontend/node_modules/expo-router", async () => {
+  const React = await import("../../../../frontend/node_modules/react/index.js");
+  return { Link: ({ children }: { children: import("react").ReactNode }) => React.createElement("span", null, children) };
+});
 vi.mock("../../../../frontend/src/hooks/useReloadBlocker", () => ({ useReloadBlocker() {} }));
 vi.mock("../../../../frontend/src/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("../../../../frontend/src/hooks/useChatRecording", () => ({ useChatRecording: state.record }));

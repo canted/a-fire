@@ -59,6 +59,6 @@ describe("tiptap helpers", () => {
       ],
     };
 
-    expect(plainTextFromTiptap(doc)).toBe("Bridge idea @ 0:02 pretty cool");
+    expect(plainTextFromTiptap(doc)).toBe("Bridge i… at 0:02 pretty cool");
   });
 });

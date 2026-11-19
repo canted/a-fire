@@ -10,9 +10,8 @@ function scope(userId: number | undefined, roomId: string | undefined): string |
     ? `${userId}:${encodeURIComponent(roomId)}` : null;
 }
 
-export function roomOnboardingKey(userId?: number, roomId?: string): string | null {
-  const identity = scope(userId, roomId);
-  return identity ? `afire.room-onboarding.v1:${identity}` : null;
+export function roomOnboardingKey(userId?: number): string | null {
+  return Number.isSafeInteger(userId) && userId! > 0 ? `afire.room-onboarding.v1:${userId}` : null;
 }
 
 /** Injected platform storage keeps this owner portable and allows blocked storage. */
@@ -21,15 +20,15 @@ export function createRoomOnboardingStore(storage: RoomOnboardingStorage, keyFor
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach(listener => listener());
   return {
-    isDismissed(userId?: number, roomId?: string): boolean {
-      const key = keyForScope(userId, roomId);
+    isDismissed(userId?: number): boolean {
+      const key = keyForScope(userId);
       if (!key) return false;
       if (dismissedInMemory.has(key)) return true;
       try { return storage.getItem(key) === "dismissed"; }
       catch { return false; }
     },
-    dismiss(userId?: number, roomId?: string): void {
-      const key = keyForScope(userId, roomId);
+    dismiss(userId?: number): void {
+      const key = keyForScope(userId);
       if (!key) return;
       dismissedInMemory.add(key);
       try { storage.setItem(key, "dismissed"); } catch { /* Retain dismissal for this runtime. */ }

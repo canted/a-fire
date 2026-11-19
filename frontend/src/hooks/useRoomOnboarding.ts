@@ -1,4 +1,4 @@
 /** Native welcome presentation remains deferred until its platform flow is verified. */
-export function useRoomOnboarding(_userId?: number, _roomId?: string) {
+export function useRoomOnboarding(_userId?: number) {
   return { ready: false, dismissed: false, dismiss: () => {} };
 }

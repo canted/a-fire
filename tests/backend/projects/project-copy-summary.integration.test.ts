@@ -41,7 +41,7 @@ it("uses current Room identity and scope for private Entry copy summaries", asyn
    expect(third.submissions.at(-1)?.automated_creation).toBe(true)
    expect(first.submissions.every(copy=>copy.automated_creation===false)).toBe(true)
    expect(third.submissions.at(-1)?.reply_count).toBe(1)
-   expect(third.submissions.at(-1)?.reply_participants).toEqual([{id:user.id,username:"Author"}])
+   expect(third.submissions.at(-1)?.reply_participants).toEqual([{id:user.id,username:"Author",avatar_url:null}])
    await expect(service.copies(project.id,source.id,user.id,"bad")).rejects.toThrow("Invalid Project copy cursor")
    await expect(service.copies(project.id,source.id,user.id+1,first.nextCursor!)).rejects.toThrow("Material not found")
    await tx.room.update({where:{id:room.id},data:{name:"Renamed"}})

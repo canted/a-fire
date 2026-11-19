@@ -71,7 +71,7 @@ it('fits the entire recording and preserves playback position when changing zoom
   expect(viewport.scrollLeft).toBe(128);
   expect(seek).not.toHaveBeenCalled();
 });
-it('seeks directly in the full waveform without turning automatic scroll events into seeks', async () => {
+it('seeks the full waveform without requesting playback', async () => {
   const { container, props, seek, interact } = setup();
   await act(async () => root.render(h(AudioTimelineViewport, { ...props, full: true })));
   const viewport = container.querySelector<HTMLElement>('[data-audio-timeline-scroll]')!;
@@ -79,5 +79,51 @@ it('seeks directly in the full waveform without turning automatic scroll events 
   vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({ left: 20, width: 320 } as DOMRect);
   await act(async () => viewport.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 180 })));
   expect(seek).toHaveBeenCalledWith(12.5);
-  expect(interact).toHaveBeenCalledOnce();
+  expect(interact).not.toHaveBeenCalled();
+});
+
+it('does not throw after holding the pointer still before release', async () => {
+  const { container, props, frames } = setup();
+  let now = 100; vi.spyOn(performance, 'now').mockImplementation(() => now);
+  await act(async () => root.render(h(AudioTimelineViewport, props)));
+  const viewport = container.querySelector<HTMLElement>('[data-audio-timeline-scroll]')!;
+  viewport.setPointerCapture = vi.fn();
+  const pointer = (type: string, x: number) => { const event = new MouseEvent(type, { bubbles: true, clientX: x }); Object.defineProperty(event, 'pointerType', { value: 'mouse' }); return event; };
+  await act(async () => viewport.dispatchEvent(pointer('pointerdown', 200)));
+  now += 20;
+  await act(async () => viewport.dispatchEvent(pointer('pointermove', 140)));
+  const stoppedAt = viewport.scrollLeft;
+  now += 150;
+  await act(async () => viewport.dispatchEvent(pointer('pointerup', 140)));
+  expect(frames.size).toBe(0);
+  expect(viewport.scrollLeft).toBe(stoppedAt);
+});
+
+it.each([false, true])('ignores pointer, wheel and keyboard seeking while playing (full=%s)', async full => {
+  const { container, props, frames, seek, interact, key } = setup();
+  await act(async () => root.render(h(AudioTimelineViewport, { ...props, full, disabled: true })));
+  const viewport = container.querySelector<HTMLElement>('[data-audio-timeline-scroll]')!;
+  viewport.setPointerCapture = vi.fn();
+  await act(async () => {
+    viewport.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 100 }));
+    viewport.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 40 }));
+    viewport.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 40 }));
+    viewport.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 32 }));
+    container.querySelector('[role="slider"]')!.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }));
+  });
+  expect(seek).not.toHaveBeenCalled(); expect(interact).not.toHaveBeenCalled(); expect(key).not.toHaveBeenCalled();
+  expect(viewport.setPointerCapture).not.toHaveBeenCalled(); expect(frames.size).toBe(0);
+  expect(container.querySelector('[role="slider"]')?.getAttribute('aria-disabled')).toBe('true');
+});
+
+it('does not coast after pointer cancellation', async () => {
+  const { container, props, frames } = setup();
+  await act(async () => root.render(h(AudioTimelineViewport, props)));
+  const viewport = container.querySelector<HTMLElement>('[data-audio-timeline-scroll]')!;
+  viewport.setPointerCapture = vi.fn();
+  const event = new MouseEvent('pointerdown', { bubbles: true, clientX: 200 }); Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+  await act(async () => viewport.dispatchEvent(event));
+  await act(async () => viewport.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 120 })));
+  await act(async () => viewport.dispatchEvent(new Event('pointercancel', { bubbles: true })));
+  expect(frames.size).toBe(0);
 });

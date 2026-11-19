@@ -6,7 +6,7 @@ export interface SessionStorage {
   withLock?<T>(operation: () => Promise<T>): Promise<T>;
   subscribe?(listener: (tokens: Tokens | null, reset: boolean) => void): () => void;
 }
-export type ApiRequestOptions = Omit<RequestInit, 'body' | 'method'> & { body?: unknown };
+export type ApiRequestOptions = Omit<RequestInit, 'body' | 'method'> & { body?: unknown; authentication?: 'session' | 'public' };
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number) { super(message); }
@@ -27,6 +27,15 @@ export function sessionSubject(tokens: Tokens | null): string | null {
     const value = JSON.parse(atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, '='))).sub;
     return typeof value === 'string' ? value : null;
   } catch { return null; }
+}
+
+// Presentation/privacy hint only; server-side session validation owns authorization.
+export function sessionIsRestricted(tokens: Tokens | null): boolean {
+  try {
+    const encoded = tokens!.accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const claims = JSON.parse(atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, '=')));
+    return claims.demo !== undefined || claims.restriction !== undefined;
+  } catch { return false; }
 }
 
 type Coordinator = { refreshAbort?: AbortController; refreshPromise: Promise<string | null> | null; generation: number; writes: Promise<void> };
@@ -140,9 +149,9 @@ export class SessionTransport {
   }
   private async response(path: string, method: HttpMethod, options: ApiRequestOptions, retry = true): Promise<Response> {
     const generation = this.state.generation;
-    const publicAuth = /\/demo\/exchange$/.test(path) || /\/auth\/(?:request_otp|verify_otp|refresh|passkeys\/authentication\/(?:options|verify))$/.test(path);
+    const publicAuth = options.authentication === 'public' || /\/auth\/(?:request_otp|verify_otp|refresh|passkeys\/authentication\/(?:options|verify))$/.test(path);
     const token = publicAuth ? null : await this.getAccessToken();
-    const { body, headers, ...rest } = options;
+    const { body, headers, authentication: _authentication, ...rest } = options;
     const form = typeof FormData !== 'undefined' && body instanceof FormData;
     const response = await fetch(this.url(path), {
       method, credentials: 'include',

@@ -1,3 +1,4 @@
+import { runtimePolicy } from "../runtime/runtime-policy"
 import { Injectable } from "@nestjs/common"
 import nodemailer from "nodemailer"
 
@@ -15,7 +16,7 @@ export class MailerService {
   private readonly transport = nodemailer.createTransport(this.smtpConfig())
 
   async sendOtpEmail(email: string, token: string) {
-    if (process.env.DEMO_MODE === "isolated") return
+    if (!runtimePolicy().allowExternalDelivery || /@[^@]*\.invalid$/i.test(email)) return
     const html = this.renderOtpTemplate(token)
     await this.transport.sendMail({
       from: this.fromAddress(),
@@ -27,7 +28,7 @@ export class MailerService {
   }
 
   async sendInviteEmail(email: string, token: string, communityName?: string | null) {
-    if (process.env.DEMO_MODE === "isolated") return
+    if (!runtimePolicy().allowExternalDelivery || /@[^@]*\.invalid$/i.test(email)) return
     const label = communityName ? ` for ${communityName}` : ""
     const inviteUrl = this.inviteUrl(token)
     const html = this.renderInviteTemplate(inviteUrl, communityName ?? null)
@@ -82,7 +83,7 @@ export class MailerService {
   }
 
   private renderInviteTemplate(inviteUrl: string, communityName: string | null) {
-    if (process.env.DEMO_MODE === "isolated") return
+    if (!runtimePolicy().allowExternalDelivery) return
     const label = communityName ? ` to ${communityName}` : ""
     return `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; background: #f6f4ef; padding: 24px;">

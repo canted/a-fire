@@ -70,3 +70,13 @@ it("does not attribute newer Room activity to an old Round in that Room", () => 
   const data = { rounds: [{ ...item("1", true), activityAt: "2026-11-05" }], recentRooms: [{ id: "8", name: "1", unseenCount: 2, activityAt: "2026-11-10" }] };
   expect(homeRoomHighlights(data)[0]).toMatchObject({ kind: "room", room: { id: "8" } });
 });
+
+it("aggregates pending invitations into one recency-ranked tile", () => {
+  const data = { rounds: [], recentRooms: [{ id: "8", name: "Room", unseenCount: 0, activityAt: "2026-11-10" }] };
+  expect(homeRoomHighlights(data, { count: 2, activityAt: "2026-11-11" })[0]).toMatchObject({ kind: "invitations", count: 2 });
+  expect(homeRoomHighlights(data, { count: 0 })).toHaveLength(1);
+});
+it("lets older invitations leave the mosaic without displacing current Room activity", () => {
+  const rounds = Array.from({ length: 5 }, (_, i) => ({ ...item(String(i), true), activityAt: "2026-11-10" }));
+  expect(homeRoomHighlights({ rounds, recentRooms: [] }, { count: 2, activityAt: "2026-11-01" }).some(tile => tile.kind === "invitations")).toBe(false);
+});

@@ -1,5 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { Root } from "react-dom/client";
+vi.mock("../../../../frontend/src/components/Icon", () => ({ Icon: () => null }));
+vi.mock("../../../../frontend/src/components/UserAvatar", () => ({ UserAvatar: () => null }));
+vi.mock("../../../../frontend/src/features/rooms/RoomIdentityChip", () => ({ RoomIdentityChip: () => null }));
 vi.mock("../../../../frontend/node_modules/react-native", async () => import(String("../../../../frontend/node_modules/react-native-web")));
 vi.mock("../../../../frontend/src/features/content/useMentionComposerText", async () => import("../../../../frontend/src/features/content/useMentionComposerText.web"));
 vi.mock("../../../../frontend/src/components/Button", async () => {

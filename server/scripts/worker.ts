@@ -1,16 +1,20 @@
+import { DemoModule } from "../demo/demo.module"
 import "reflect-metadata"
 import { WorkerHealthService } from "../queue/worker-health.service"
 import { NestFactory } from "@nestjs/core"
 import { BossWorkerModule } from "../queue/boss-worker.module"
-import { ensureDatabaseUrl } from "../runtime/env"
+import { ensureDatabaseUrl, sessionSigningSecret } from "../runtime/env"
 import { installShutdownHandlers } from "../runtime/shutdown"
 import { shutdownPosthog } from "../runtime/posthog"
 import { BossService } from "../queue/boss.service"
 import { loadEnv } from "../runtime/loadEnv"
 
 async function bootstrap(): Promise<void> {
-  loadEnv()
+  const { policy: runtime } = DemoModule.configureRuntime()
+  if (runtime.loadEnvironment) loadEnv()
+  runtime.assertReady()
   ensureDatabaseUrl()
+  sessionSigningSecret()
   const app = await NestFactory.createApplicationContext(BossWorkerModule, { logger: ["error", "warn", "log"] })
   // Nest has finished registering all Boss handlers before advertising readiness.
   await app.get(WorkerHealthService).start()
@@ -20,7 +24,7 @@ async function bootstrap(): Promise<void> {
       // Stop fetching and await running jobs before Nest disconnects Prisma.
       await app.get(BossService).onModuleDestroy()
       await app.close()
-    } finally { await shutdownPosthog() }
+    } finally { await shutdownPosthog(); await runtime.shutdown() }
   })
 }
 

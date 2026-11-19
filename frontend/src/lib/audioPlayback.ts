@@ -21,6 +21,7 @@ export type AudioTrack = {
 };
 
 export type PlayTrackOptions = {
+  fadeIn?: boolean;
   entryId?: number;
   startAt?: number;
 };

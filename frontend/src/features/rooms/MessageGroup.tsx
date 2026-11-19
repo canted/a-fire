@@ -20,6 +20,7 @@ export const MessageGroup = memo(function MessageGroup({
   canSaveMessage = false,
   showDestinations = true,
   rowPrefix = "chat",
+  unseenIds,
   renderActions,
   headerAction,
   replySave,
@@ -33,6 +34,7 @@ export const MessageGroup = memo(function MessageGroup({
   headerAction?: ReactNode;
   showDestinations?: boolean;
   rowPrefix?: string;
+  unseenIds?: ReadonlySet<number>;
   room?: string;
   canSaveMessage?: boolean;
   last?: boolean;
@@ -60,6 +62,7 @@ export const MessageGroup = memo(function MessageGroup({
         style,
       ]}
     >
+      {group.entries.some(item => unseenIds?.has(item.id)) && <View pointerEvents="none" accessibilityRole="image" accessibilityLabel="Unseen replies" testID={`unseen-replies-${group.key}`} style={layout.unseenDot} />}
       <AuthorStripe
         name={name}
         avatarUrl={first.author?.avatar_url}
@@ -171,10 +174,10 @@ const styles = StyleSheet.create({
 });
 
 /** Compact saved-feedback preview shared by Wall history and Project timelines. */
-export function SavedReplyPreview({ author, text, onPress, stripeSize = "compact", size = "compact" }: { author: string; text: string; onPress: () => void; stripeSize?: "compact" | "wall" | "savedReply"; size?: "compact" | "standard" }) {
+export function SavedReplyPreview({ author, avatarUrl, text, onPress, stripeSize = "compact", size = "compact" }: { author: string; avatarUrl?: string | null; text: string; onPress: () => void; stripeSize?: "compact" | "wall" | "savedReply"; size?: "compact" | "standard" }) {
   return <Button emphasis="bare" style={[savedReplyStyles.button, size === "standard" && savedReplyStyles.standardButton]} accessibilityLabel={`Read ${author}'s feedback`} onPress={onPress}>
     <View style={savedReplyStyles.row}>
-      <AuthorStripe name={author} size={stripeSize} />
+      <AuthorStripe name={author} avatarUrl={avatarUrl} size={stripeSize} />
       <Text style={[savedReplyStyles.text, size === "standard" && savedReplyStyles.standardText]} numberOfLines={2}>
         <UserIdentityName username={author} size={size === "standard" ? "standard" : "small"} compact inline />{"\u2002"}{text}
       </Text>

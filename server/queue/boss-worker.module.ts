@@ -1,3 +1,4 @@
+import { DemoModule } from "../demo/demo.module"
 import { WorkerHealthModule } from "./worker-health.module"
 import { InviteEmailProcessor } from "../mailer/invite-email.processor"
 import { MailerModule } from "../mailer/mailer.module"
@@ -16,7 +17,7 @@ import { BossModule } from "./boss.module"
 import { BossWorkers } from "./boss.workers"
 
 @Module({
-  imports: [WorkerHealthModule, MailerModule, BossModule, PrismaModule, RealtimeModule, StorageModule, NotificationsDomainModule, RoundsModule, ImagesModule],
+  imports: [DemoModule.runtime(), WorkerHealthModule, MailerModule, BossModule, PrismaModule, RealtimeModule, StorageModule, NotificationsDomainModule, RoundsModule, ImagesModule],
   providers: [InviteEmailProcessor, AudioSpectrumProcessor, BossWorkers, ImageVariantProcessor, AudioProcessor, VideoProcessor],
 })
 export class BossWorkerModule {}

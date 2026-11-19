@@ -30,6 +30,7 @@ export type ProjectEntry = {
   source_chat_message_id?: number | null;
   source_room_id?: number | null;
   source_author_name?: string | null;
+  source_author_avatar_url?: string | null;
   source_available?: boolean;
   can_edit: boolean;
   can_share: boolean;

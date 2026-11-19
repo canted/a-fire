@@ -1,3 +1,4 @@
+import { Button } from "../../components/Button";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { WallMember } from "./wall/WallMember";
@@ -44,3 +45,29 @@ function FooterComparison({ narrow = false }: { narrow?: boolean }) {
 }
 export const OwnerAndMemberFooters = () => <FooterComparison />;
 export const MobileOwnerAndMemberFooters = () => <FooterComparison narrow />;
+
+function EarlierUnseenFixture({ narrow = false }: { narrow?: boolean }) { return <Fixture narrow={narrow} members={roomWallMembers([
+  { membershipId: "1", userId: "1", username: "Alex", latestEntry: { id: "10", content, createdAt: "2026-11-02" } },
+  { membershipId: "2", userId: "2", username: "Maya Chen", latestEntry: { id: "20", content, createdAt: "2026-11-03" } },
+], { "9": 4, "20": 2 }, { "9": "1", "20": "2" }, { "9": 1 })} />; }
+export const EarlierUnseen = () => <EarlierUnseenFixture />;
+export const MobileEarlierUnseen = () => <EarlierUnseenFixture narrow />;
+
+export const UnseenEntryDots = () => <Fixture members={roomWallMembers([
+  { membershipId: "1", userId: "1", username: "Alex", latestEntry: { id: "10", content, createdAt: "2026-11-15T12:00:00Z", formatData: { title: "Unseen work" } } },
+  { membershipId: "2", userId: "2", username: "Maya", latestEntry: { id: "20", content, createdAt: "2026-11-15T12:00:00Z", formatData: { title: "Already viewed" } } },
+], { "10": 2 })} />;
+
+function UnseenMobileComparison() {
+  const members = roomWallMembers([
+    { membershipId: "201", userId: "201", username: "Alex", latestEntry: { id: "201", content, createdAt: "2026-11-15T12:00:00Z", formatData: { title: "New work" }, replyCount: 0 } },
+    { membershipId: "202", userId: "202", username: "Maya", latestEntry: { id: "202", content, createdAt: "2026-11-15T12:00:00Z", formatData: { title: "Replies to viewed work" }, replyCount: 3 } },
+    { membershipId: "203", userId: "203", username: "Theo", latestEntry: { id: "203", content, createdAt: "2026-11-15T12:00:00Z", formatData: { title: "New work and replies" }, replyCount: 2 } },
+    { membershipId: "204", userId: "204", username: "Sam", latestEntry: { id: "204", content, createdAt: "2026-11-15T12:00:00Z", formatData: { title: "Already viewed" }, replyCount: 1 } },
+  ], { "201": 1, "202": 2, "203": 3 }, {}, { "201": 1, "203": 1 });
+  return <View style={[styles.frame, styles.narrow]}>
+    <RoomWall members={members} emptyMessage="Nothing shared yet." onOpenEntry={() => {}} />
+    <Button emphasis="link" onPress={() => {}}><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={layout.text}>All notices</Text><Text style={layout.unseenBadge}>6</Text></View></Button>
+  </View>;
+}
+export const MobileUnseenDates = () => <UnseenMobileComparison />;

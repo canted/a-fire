@@ -1,4 +1,4 @@
-import { demoEnabled, assertDemoDeployment } from "./demo/demo-config";
+import { DemoModule } from "./demo/demo.module";
 import { mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { AgentOAuthService, agentOrigin, agentResource, CAPTURE_SCOPE } from './api/v1/agent-connections/agent-oauth.service';
 import "reflect-metadata";
@@ -13,7 +13,7 @@ import { IoAdapter } from "@nestjs/platform-socket.io";
 import { AppModule } from "./app.module";
 import { RequestIdInterceptor } from "./logging/request-id.interceptor";
 import { LoggingInterceptor } from "./logging/logging.interceptor";
-import { ensureDatabaseUrl } from "./runtime/env";
+import { ensureDatabaseUrl, sessionSigningSecret } from "./runtime/env";
 import { loadEnv } from "./runtime/loadEnv";
 import { getPosthogClient, shutdownPosthog } from "./runtime/posthog";
 import { installShutdownHandlers, drainHttpServer } from "./runtime/shutdown";
@@ -34,16 +34,18 @@ import {
 const DEFAULT_PORT = 4000;
 
 async function bootstrap(): Promise<void> {
-  if (!demoEnabled()) loadEnv();
+  const { policy: runtime } = DemoModule.configureRuntime();
+  if (runtime.loadEnvironment) loadEnv();
   ensureDatabaseUrl();
-  if (demoEnabled()) assertDemoDeployment();
+  sessionSigningSecret();
+  runtime.assertReady();
   getPosthogClient();
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ["error", "warn", "log"] });
   // The public service sits behind one ingress hop; do not trust an arbitrary
   // client-supplied forwarding chain for OAuth endpoint rate limits.
   app.set("trust proxy", 1);
-  if (!demoEnabled()) app.use(mcpAuthRouter({ provider: app.get(AgentOAuthService), issuerUrl: new URL(agentOrigin()), resourceServerUrl: agentResource(), scopesSupported: [CAPTURE_SCOPE], resourceName: 'A Fire' }));
+  if (runtime.allowAgentAuthorization) app.use(mcpAuthRouter({ provider: app.get(AgentOAuthService), issuerUrl: new URL(agentOrigin()), resourceServerUrl: agentResource(), scopesSupported: [CAPTURE_SCOPE], resourceName: 'A Fire' }));
   app.use((req: RequestWithUser, res: Response, next: NextFunction) => {
     const startedAt = Date.now();
     res.on("finish", () => {
@@ -114,7 +116,7 @@ async function bootstrap(): Promise<void> {
   }
 
   const hocuspocus = app.get(HocuspocusService);
-  if (!demoEnabled()) hocuspocus.attach(app.getHttpServer());
+  if (runtime.allowCollaborativeNotes) hocuspocus.attach(app.getHttpServer());
   installShutdownHandlers(async () => {
     try {
       const httpClosed = drainHttpServer(app.getHttpServer());
@@ -122,6 +124,7 @@ async function bootstrap(): Promise<void> {
       await Promise.all([httpClosed, hocuspocus.drain()]);
       await app.get(BossService).onModuleDestroy();
       await app.close();
+      await runtime.shutdown();
     } finally { await shutdownPosthog(); }
   });
   await app.listen(port);

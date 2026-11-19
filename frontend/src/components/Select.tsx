@@ -1,5 +1,5 @@
 import { type ReactNode, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { PopupMenu } from "./PopupMenu";
@@ -11,7 +11,9 @@ export function Select<Value extends string>({
   disabled,
   onValueChange,
   renderOption,
+  style,
 }: {
+  style?: StyleProp<ViewStyle>;
   renderOption?: (option: { value: Value; label: string }) => ReactNode;
   label: string;
   value: Value;
@@ -31,7 +33,7 @@ export function Select<Value extends string>({
         shape="default"
         accessibilityLabel={label}
         disabled={disabled}
-        style={styles.trigger}
+        style={[styles.trigger, style]}
         onPress={() => setOpen(true)}
       >
         {renderOption ? renderOption(options.find(option => option.value === value) ?? { value, label: value }) : <Text style={styles.label}>

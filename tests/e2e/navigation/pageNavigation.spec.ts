@@ -13,7 +13,7 @@ async function fixture(page: Page) {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (["POST", "PATCH"].includes(request.method())) writes.push({ path, body: request.postData() ?? "" });
-    let body: unknown = {};
+    let body: unknown = /\/rooms\/\d+\/events$/.test(path) ? { events: [], nextCursor: null } : {};
     if (path.endsWith("/memberships")) body = navigationMemberships;
     else if (path.endsWith("/menu") || (path === "/api/v2/rooms" && request.method() === "GET")) body = navigationRooms;
     else if (path === "/api/v1/projects") body = { projects: navigationProjects };

@@ -18,6 +18,8 @@ vi.mock("@server/runtime/posthog", () => ({
 
 const makePrisma = () => {
   const prisma = {
+  roomMemberInvitation: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({ id: 8 }), update: vi.fn().mockResolvedValue({ id: 8 }), updateMany: vi.fn() },
+  notificationEvent: { create: vi.fn().mockResolvedValue({ id: 42 }) },
   roomMembership: { findMany: vi.fn(), findFirst: vi.fn() },
   invite: { findUnique: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
   room: { findUnique: vi.fn() },
@@ -90,12 +92,13 @@ describe("InvitesService", () => {
         created_at: new Date(),
       },
     ]);
-    service.prisma.user.findMany.mockResolvedValue([{ email: "jason@example.com", username: "jason" }]);
+    service.prisma.user.findMany.mockResolvedValue([{ id: 8, email: "jason@example.com", username: "jason" }]);
 
     const result = await service.listInvites(1, { roomId: 1 });
 
     expect(result.invites[0].email).toBeNull();
     expect(result.invites[0].recipient_label).toBe("jason");
+    expect(result.invites[0].recipient_user).toEqual({ avatar_url: null });
     expect(JSON.stringify(result)).not.toContain("jason@example.com");
   });
 
@@ -135,11 +138,13 @@ describe("InvitesService", () => {
       ])
       .mockResolvedValueOnce([{ user_id: 9 }]);
 
+    service.prisma.$queryRaw.mockResolvedValueOnce([{ record_id: 8, blob_id: 77 }]);
     const result = await service.listInviteSuggestions(1, { roomId: 1, query: "jason@example.com" });
 
     expect(result.suggestions).toEqual([
       {
         invitee_membership_id: 10,
+        avatar_url: "/api/v1/uploads/77/variants/avatarStripe40",
         display_name: "Jason",
         shared_communities: [
           { id: 2, name: "Knitting club" },
@@ -178,6 +183,7 @@ describe("InvitesService", () => {
     expect(result.suggestions).toEqual([
       {
         invitee_membership_id: 10,
+        avatar_url: null,
         display_name: "Jason",
         shared_communities: [{ id: 2, name: "Knitting club" }],
       },

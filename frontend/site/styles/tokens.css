@@ -13,6 +13,10 @@
   --font-heading-weight: 500;
   --font-body: "Lato", sans-serif;
 
+  /* Public a fire wordmark size; body mentions are not wordmarks. */
+  --text-size-brand: 4rem;
+  --text-line-brand: 5rem;
+
   --text-size-2xs: 0.75rem;
   --text-size-xs: 0.8125rem;
   --text-size-sm: 0.875rem;

@@ -5,6 +5,7 @@ import type { Request, Response } from "express"
 import { build } from "esbuild"
 import { chromium, type Browser } from "@playwright/test"
 import { expect, it, vi } from "vitest"
+import { ApplicationPolicyModule } from "@server/runtime/application-policy"
 import { PrismaService } from "@server/prisma/prisma.service"
 import { AuthService } from "@server/api/v1/auth/auth.service"
 import { AuthGuard } from "@server/api/v1/auth/auth.guard"
@@ -36,13 +37,14 @@ it("keeps a conflicting browser draft through refresh and retry against real Not
   const created = await writes.createPage(user.id, { room_id: room.id, title: "Conflict" })
   const id = created.page.id
   @Module({
+    imports: [ApplicationPolicyModule],
     controllers: [NotesController, PagesController],
     providers: [AuthGuard, { provide: AuthService, useValue: auth },
       { provide: NotificationActivityService, useValue: { recordActivity: async () => {} } },
       { provide: PagesWriteService, useValue: writes }, { provide: PagesService, useValue: reads }],
   })
   class BrowserNotesModule {}
-  const app = await NestFactory.create(BrowserNotesModule, { logger: false })
+  const app = await NestFactory.create(BrowserNotesModule, { logger: false, abortOnError: false })
   let browser: Browser | undefined
   try {
     const bundle = await build({ stdin: { resolveDir: process.cwd(), contents: `

@@ -37,7 +37,12 @@ export class RoomHomeController {
   async home(@Param("id", ParseIntPipe) id: number, @Req() request: Request) {
     const userId = (request as RequestWithUser).user?.id ?? 0
     const home = await this.detail.fetchRoomHome(id, userId)
-    const unseen = await this.unseen.countRoomEntries(userId, id)
-    return { ...home, unseenEntries: Object.fromEntries(unseen) }
+    const activity = await this.unseen.countRoomActivity(userId, id)
+    const unseen = activity.entries
+    const unseenEntryAuthors = await this.unseen.roomEntryAuthors(id, [...unseen.keys()])
+    const unseenPostEntries = Object.fromEntries([...activity.posts].filter(([entryId]) => unseenEntryAuthors[String(entryId)] && unseenEntryAuthors[String(entryId)] !== String(userId)))
+    // Own entries are never unseen; replies on them remain unseen independently.
+    const unseenEntries = Object.fromEntries([...unseen].map(([entryId, count]) => [entryId, count - (activity.posts.get(entryId) ?? 0) + (unseenPostEntries[entryId] ?? 0)]).filter(([, count]) => count > 0))
+    return { ...home, unseenEntries, unseenEntryAuthors, unseenPostEntries }
   }
 }

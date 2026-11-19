@@ -2,6 +2,8 @@ import { StyleSheet } from "react-native";
 import { tokens } from "./tokens";
 const appBar = { flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 0 } as const;
 export const layout = StyleSheet.create({
+  raisedInput: { backgroundColor: tokens.raisedSurface },
+  floatingClose: { zIndex: 3, backgroundColor: tokens.raisedSurface, position: "absolute", top: 4, right: 4, width: 44, height: 44, minHeight: 44, padding: 0, borderRadius: 22 },
   page: { flex: 1, backgroundColor: tokens.surface },
   content: {
     width: "100%",
@@ -10,8 +12,9 @@ export const layout = StyleSheet.create({
     paddingHorizontal: tokens.gutter,
   },
   audioClearance: { paddingBottom: tokens.viewportContentClearance },
-  unseenReplyPill: { backgroundColor: tokens.unseenIndicator, color: tokens.ink, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1, fontFamily: "Lato", fontSize: 11, textDecorationLine: "none" },
-  unseenBadge: { color: tokens.ink, backgroundColor: tokens.unseenIndicator, borderRadius: 10, paddingHorizontal: 6, fontFamily: "Lato", fontSize: 12 },
+  unseenDot: { position: "absolute", top: -4, left: -4, width: 9, height: 9, borderRadius: 4.5, backgroundColor: tokens.bright, zIndex: 2 },
+  unseenReplyPill: { backgroundColor: tokens.bright, color: tokens.ink, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1, fontFamily: "Lato", fontSize: 11, textDecorationLine: "none" },
+  unseenBadge: { color: tokens.ink, backgroundColor: tokens.bright, borderRadius: 10, paddingHorizontal: 6, fontFamily: "Lato", fontSize: 12 },
   section: { paddingVertical: tokens.gap, gap: tokens.gap },
   appBar: { ...appBar, height: tokens.appBarHeight },
   roomAppBar: { ...appBar, minHeight: tokens.roomAppBarHeight },
@@ -34,7 +37,13 @@ export const layout = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  title: {
+  // Page and section headings use Poppins; app-object names use Barlow.
+  pageTitle: {
+    color: tokens.ink,
+    fontSize: tokens.titleSize,
+    fontFamily: "PoppinsSemibold",
+  },
+  objectName: {
     color: tokens.ink,
     fontSize: tokens.titleSize,
     fontFamily: "BarlowCondensedSemibold",

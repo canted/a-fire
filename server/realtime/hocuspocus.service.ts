@@ -198,7 +198,9 @@ export class HocuspocusService {
             console.warn(JSON.stringify({ event: "hocuspocus_auth_failed", reason: "missing_token" }));
             throw new Error("Unauthorized");
           }
-          const { userId } = this.authService.verifyAccessToken(token);
+          const identity = this.authService.verifyAccessToken(token);
+          if (identity.restriction) throw new Error("Collaborative Notes are unavailable for this session");
+          const { userId } = identity;
           const pageId = this.pageIdFromDocumentName(data.documentName);
           if (!pageId) throw new Error("Invalid document name");
           await this.ensurePageAccess(pageId, userId);

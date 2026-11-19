@@ -1,3 +1,5 @@
+import { View, StyleSheet } from "react-native";
+import { AudioMedia } from "./MediaPlayers";
 import { useState } from "react";
 import { NowPlayingAudioSession, nowPlayingAsset as asset } from "../../../.storybook/NowPlayingAudioSession";
 import audioAnalysis from "../../../.storybook/nowPlayingAudioAnalysis.json";
@@ -62,3 +64,16 @@ function ConnectedViewerContent() {
 }
 /** Production entry viewer and controller, with only the network boundary mocked. */
 export const ConnectedEntryViewer = () => <NowPlayingAudioSession><ConnectedViewerContent /></NowPlayingAudioSession>;
+
+function AudioTileContent() {
+  const [open, setOpen] = useState(false);
+  return <View style={tileStyles.page}>
+    <View style={tileStyles.tile}><AudioMedia asset={asset} source={{ uri: asset.playback_url! }} tiled onOpen={() => setOpen(true)} /></View>
+    {open && <EntryMediaViewer onClose={() => setOpen(false)} entry={{ id: 61, format: "mixed_media", format_data: null,
+      content: { type: "doc", content: [{ type: "audio", attrs: { audioAssetId: asset.id, nodeId: "audio-study" } }] },
+    }} />}
+  </View>;
+}
+const tileStyles = StyleSheet.create({ page: { padding: 24 }, tile: { width: "100%", maxWidth: 480, height: 220 } });
+/** Real tile hit targets and the shared viewer; no alternate player implementation. */
+export const TileOpensViewer = () => <NowPlayingAudioSession><AudioTileContent /></NowPlayingAudioSession>;

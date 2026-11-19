@@ -1,3 +1,8 @@
+import { identityImageUrls } from "../uploads/identity-images"
+import { prepareMemberInvitation } from "../rooms/room-member-invitations"
+import { activateRoomMembership } from "../rooms/room-membership"
+import { AuthService } from "../auth/auth.service"
+import type { PendingRoomInvitations } from "../../../../types/room-invitations"
 import { BossService } from "../../../queue/boss.service"
 import { INVITE_EMAIL_QUEUE } from "../../../queue/queue-names"
 import { inviteTokenDigest } from "../../../mailer/invite-email.processor"
@@ -41,7 +46,7 @@ type SuggestionMembership = {
   user?: { id: number; email: string; username: string } | null
 }
 
-type InviteRecipientUser = { email: string; username: string } | null
+type InviteRecipientUser = { avatar_url?: string | null; id?: number; email: string; username: string } | null
 
 @Injectable()
 export class InvitesService {
@@ -50,6 +55,155 @@ export class InvitesService {
 
   @Inject(PrismaService)
   private readonly prisma!: PrismaService
+
+  @Inject(AuthService)
+  private readonly auth!: AuthService
+
+  async incoming(userId: number): Promise<PendingRoomInvitations> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    })
+    if (!user) throw new NotFoundException("Not Found")
+    const room = {
+      deleted_at: null,
+      memberships: { none: { user_id: userId, disabled: false } },
+    }
+    const [members, emails] = await Promise.all([
+      this.prisma.roomMemberInvitation.findMany({
+        where: { user_id: userId, room },
+        include: { room: true, invited_by: true },
+        orderBy: { updated_at: "desc" },
+      }),
+      this.prisma.invite.findMany({
+        where: {
+          email: user.email,
+          invite_type: 0,
+          used_at: null,
+          expires_at: { gt: new Date() },
+          room,
+        },
+        include: { room: true, invited_by: true },
+        orderBy: { created_at: "desc" },
+      }),
+    ])
+    const represented = new Set(members.map((invitation) => invitation.room_id))
+    return {
+      invitations: [
+        ...members
+          .filter((invitation) => invitation.status === "pending")
+          .map((invitation) => ({
+            id: String(invitation.id),
+            kind: "member" as const,
+            roomId: invitation.room_id,
+            roomName: invitation.room.name || "Room",
+            inviterName: invitation.invited_by.username,
+            createdAt: invitation.updated_at.toISOString(),
+          })),
+        ...emails
+          .filter(
+            (invitation) =>
+              invitation.room && !represented.has(invitation.room.id),
+          )
+          .map((invitation) => ({
+            id: String(invitation.id),
+            kind: "email" as const,
+            roomId: invitation.room!.id,
+            roomName: invitation.room!.name || "Room",
+            inviterName: invitation.invited_by.username,
+            createdAt: invitation.created_at.toISOString(),
+          })),
+      ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    }
+  }
+
+  async respond(
+    userId: number,
+    kind: string,
+    id: number,
+    action: "accept" | "decline",
+  ) {
+    if (
+      !["member", "email"].includes(kind) ||
+      !Number.isSafeInteger(id) ||
+      id <= 0 ||
+      !["accept", "decline"].includes(action)
+    ) {
+      throw new UnprocessableEntityException("Invalid invitation response")
+    }
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true },
+    })
+    if (!user) throw new NotFoundException("Not Found")
+    const hint =
+      kind === "member"
+        ? await this.prisma.roomMemberInvitation.findFirst({
+            where: { id, user_id: userId },
+          })
+        : await this.prisma.invite.findFirst({
+            where: { id, email: user.email, invite_type: 0 },
+          })
+    if (!hint?.room_id) throw new NotFoundException("Invitation not found")
+    const roomId = hint.room_id
+    if (kind === "email" && action === "accept") {
+      const invite = await this.prisma.invite.findFirst({
+        where: { id, email: user.email },
+      })
+      if (!invite) throw new NotFoundException("Invitation not found")
+      await this.auth.acceptInvite(invite.token, userId)
+      return { roomId }
+    }
+    await withActiveRoomTransaction(
+      this.prisma,
+      roomId,
+      async (transaction) => {
+        const now = new Date()
+        if (kind === "member") {
+          const invitation = await transaction.roomMemberInvitation.findFirst({
+            where: { id, room_id: roomId, user_id: userId },
+          })
+          if (
+            !invitation ||
+            (invitation.status !== "pending" &&
+              !(action === "accept" && invitation.status === "accepted"))
+          )
+            throw new NotFoundException("Invitation is no longer pending")
+          if (action === "accept")
+            await activateRoomMembership(transaction, roomId, user, now)
+          await transaction.roomMemberInvitation.update({
+            where: { id },
+            data: {
+              status: action === "accept" ? "accepted" : "declined",
+              responded_at: now,
+              updated_at: now,
+            },
+          })
+        } else {
+          const invitation = await transaction.invite.findFirst({
+            where: {
+              id,
+              room_id: roomId,
+              email: user.email,
+              used_at: null,
+              expires_at: { gt: now },
+            },
+          })
+          if (!invitation)
+            throw new NotFoundException("Invitation is no longer pending")
+        }
+        // Email links and in-app invitations represent one decision for this Room.
+        await transaction.invite.updateMany({
+          where: { room_id: roomId, email: user.email, used_at: null },
+          data:
+            action === "accept"
+              ? { used_at: now, updated_at: now }
+              : { expires_at: now, updated_at: now },
+        })
+      },
+    )
+    return { roomId }
+  }
 
   async listInvites(
     userId: number,
@@ -133,6 +287,9 @@ export class InvitesService {
             },
             include: { room: true, invited_by: true },
           })
+      if (recipient.user?.id) {
+        await prepareMemberInvitation(transaction, this.boss, community.id, recipient.user.id, userId)
+      }
       await this.enqueueInviteEmail(transaction, invite)
       return { invite, recipient, created: !existing }
     })
@@ -244,8 +401,9 @@ export class InvitesService {
       })
     }
 
+    const avatars = await identityImageUrls(this.prisma, "User", [...byUserId.keys()])
     return {
-      suggestions: Array.from(byUserId.values()).sort((a, b) =>
+      suggestions: Array.from(byUserId, ([id, person]) => ({ ...person, avatar_url: avatars.get(id) ?? null })).sort((a, b) =>
         a.display_name.localeCompare(b.display_name, undefined, { sensitivity: "base" }),
       ),
     }
@@ -255,6 +413,13 @@ export class InvitesService {
     const updated = await this.withAccessibleInviteTransaction(userId, inviteId, async (transaction, invite) => {
       const now = new Date()
       const expiresAt = invite.expires_at <= now ? invite.expires_at : now
+      if (invite.email && invite.room_id) {
+        const recipient = await transaction.user.findFirst({ where: { email: invite.email }, select: { id: true } })
+        if (recipient) await transaction.roomMemberInvitation.updateMany({
+          where: { room_id: invite.room_id, user_id: recipient.id, status: "pending" },
+          data: { status: "revoked", responded_at: now, updated_at: now },
+        })
+      }
       return transaction.invite.update({
         where: { id: invite.id },
         data: { expires_at: expiresAt, updated_at: now },
@@ -319,8 +484,8 @@ export class InvitesService {
     database: Prisma.TransactionClient = this.prisma,
   ): Promise<{ email: string; user: InviteRecipientUser }> {
     const email = this.normalizeEmail(rawEmail)
-    if (!email) {
-      throw new UnprocessableEntityException("email is required")
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new UnprocessableEntityException("Enter a valid email address or select a person from the suggestions.")
     }
 
     const existingUser = await database.user.findFirst({ where: { email } })
@@ -335,7 +500,7 @@ export class InvitesService {
 
     return {
       email,
-      user: existingUser ? { email: existingUser.email, username: existingUser.username || "Existing member" } : null,
+      user: existingUser ? { id: existingUser.id, email: existingUser.email, username: existingUser.username || "Existing member" } : null,
     }
   }
 
@@ -371,7 +536,7 @@ export class InvitesService {
       throw new UnprocessableEntityException("User is already a member of this community")
     }
 
-    return { email: user.email, user: { email: user.email, username: user.username } }
+    return { email: user.email, user: { id: user.id, email: user.email, username: user.username } }
   }
 
   private async findCommunityInvite(
@@ -442,6 +607,7 @@ export class InvitesService {
       id: invite.id,
       email: hidesStoredEmail ? null : invite.email,
       recipient_label: recipientLabel,
+      ...(recipientUser ? { recipient_user: { avatar_url: recipientUser.avatar_url ?? null } } : {}),
       ...(invite.email === null ? { link_path: this.isActive(invite) ? `/auth/invite/${invite.token}` : null } : {}),
       invite_type: inviteType,
       room: invite.room ? { id: invite.room.id, name: invite.room.name } : null,
@@ -467,9 +633,10 @@ export class InvitesService {
 
     const users = await this.prisma.user.findMany({
       where: { email: { in: normalizedEmails } },
-      select: { email: true, username: true },
+      select: { id: true, email: true, username: true },
     })
-    return new Map(users.map((user) => [this.normalizeEmail(user.email), { email: user.email, username: user.username }]))
+    const avatars = await identityImageUrls(this.prisma, "User", users.map(user => user.id))
+    return new Map(users.map(user => [this.normalizeEmail(user.email), { ...user, avatar_url: avatars.get(user.id) ?? null }]))
   }
 
   private statusFor(invite: { expires_at: Date; used_at: Date | null }): InviteStatus {

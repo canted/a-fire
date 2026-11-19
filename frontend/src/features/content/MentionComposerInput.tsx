@@ -15,6 +15,7 @@ import {
   type TextStyle,
   View,
 } from "react-native";
+import { AutocompleteMatch, AutocompletePanel } from "./AutocompleteMatch";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { layout } from "../../styles/layout";
@@ -111,7 +112,11 @@ export function MentionComposerInput({
   return (
     <View>
       {query && (
-        <View>
+        <AutocompletePanel label="Mention suggestions" closeLabel="Close mentions" scrollRef={suggestions}
+          onClose={() => {
+            setDismissed(true);
+            input.current?.focus();
+          }}>
           <Text
             accessibilityLiveRegion="polite"
             role="status"
@@ -119,62 +124,35 @@ export function MentionComposerInput({
           >
             {selectionAnnouncement}
           </Text>
-          <ScrollView
-            ref={suggestions}
-            keyboardShouldPersistTaps="always"
-            style={styles.suggestions}
-            accessibilityLabel="Mention suggestions"
-          >
-            {mentions.isLoading ? (
-              <Text style={layout.muted}>Loading mentions…</Text>
-            ) : mentions.error ? (
-              <Button
-                emphasis="link"
-                style={styles.target}
-                onPress={() => void mentions.mutate()}
-              >
-                Retry mentions
-              </Button>
-            ) : !targets.length ? (
-              <Text style={layout.muted}>No matching people or Rooms.</Text>
-            ) : (
-              targets.map((target, index) => (
-                <View
-                  key={target.id}
-                  onLayout={(event) => {
-                    suggestionPositions.current[target.id] =
-                      event.nativeEvent.layout.y;
-                  }}
-                >
-                  <Button
-                    emphasis="ghost"
-                    accessibilityLabel={`Mention ${target.label}${target.subtitle ? `, ${target.subtitle}` : ""}`}
-                    style={[
-                      styles.suggestion,
-                      index === selected % targets.length && styles.selected,
-                    ]}
-                    onPress={() => choose(target)}
-                  >
-                    <Text style={layout.text}>{target.label}</Text>
-                    {target.subtitle && (
-                      <Text style={layout.muted}>{target.subtitle}</Text>
-                    )}
-                  </Button>
-                </View>
-              ))
-            )}
+          {mentions.isLoading ? (
+            <Text style={layout.muted}>Loading mentions…</Text>
+          ) : mentions.error ? (
             <Button
               emphasis="link"
               style={styles.target}
-              onPress={() => {
-                setDismissed(true);
-                input.current?.focus();
-              }}
+              onPress={() => void mentions.mutate()}
             >
-              Close mentions
+              Retry mentions
             </Button>
-          </ScrollView>
-        </View>
+          ) : !targets.length ? (
+            <Text style={layout.muted}>No matching people or Rooms.</Text>
+          ) : (
+            targets.map((target, index) => (
+              <View
+                key={target.id}
+                onLayout={(event) => {
+                  suggestionPositions.current[target.id] =
+                    event.nativeEvent.layout.y;
+                }}
+              >
+                <AutocompleteMatch person={target.targetType === "user"} label={target.label}
+                  avatarUrl={target.avatarUrl} subtitle={target.subtitle}
+                  accessibilityLabel={`Mention ${target.label}${target.subtitle ? `, ${target.subtitle}` : ""}`}
+                  active={index === selected % targets.length} onPress={() => choose(target)} />
+              </View>
+            ))
+          )}
+        </AutocompletePanel>
       )}
       <View style={styles.row}>
         {leading}

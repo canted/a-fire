@@ -36,6 +36,7 @@ export function WallMember({
   slots,
   treatment = "outlinedSelected",
   avatarUrl,
+  earlierUnseenCount = 0,
   statementTreatment = "float",
   statementQuoteColor,
   onOpenEntry,
@@ -46,6 +47,7 @@ export function WallMember({
   onActions?: (entry: WallProcessEntry, anchor: RefObject<View | null>) => void;
   artist: string;
   avatarUrl?: string | null;
+  earlierUnseenCount?: number;
   statementTreatment?: StatementTreatment;
   statementQuoteColor?: string;
   onOpenMember?: () => void;
@@ -62,14 +64,18 @@ export function WallMember({
   const [opened, setOpened] = useState<WallProcessSlot>();
   const menuAnchor = useRef<View>(null);
   const [menuEntryId, setMenuEntryId] = useState<string>();
+  const memberIdentity = <View style={styles.memberIdentity}>
+    <UserIdentity username={artist} avatarUrl={avatarUrl} />
+    {earlierUnseenCount > 0 && <Text style={layout.unseenReplyPill}>{earlierUnseenCount}</Text>}
+  </View>;
   return (
     <View
       style={styles.root}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
     >
-      {onOpenMember ? <Button emphasis="bare" style={styles.memberLink} accessibilityLabel={`View ${artist}'s Room profile`} onPress={onOpenMember}>
-        <UserIdentity username={artist} avatarUrl={avatarUrl} />
-      </Button> : <UserIdentity username={artist} avatarUrl={avatarUrl} />}
+      {onOpenMember ? <Button emphasis="bare" style={styles.memberLink} accessibilityLabel={`View ${artist}'s Room profile${earlierUnseenCount > 0 ? `, ${earlierUnseenCount} unseen on earlier entries` : ""}`} onPress={onOpenMember}>
+        {memberIdentity}
+      </Button> : memberIdentity}
       {!slots.length && <Text style={layout.muted}>Nothing shared yet.</Text>}
       <View style={styles.slots}>
         {slots.map((slot, index) => {
@@ -97,6 +103,7 @@ export function WallMember({
                   ]}
                 />
               )}
+              <View>
               <View
                 {...(slot.kind === "entry" ? contentNavigationProps(() =>
                   onOpenEntry ? onOpenEntry(slot.entry) : setOpened(slot),
@@ -157,10 +164,10 @@ export function WallMember({
                         >
                           <Icon name="dotsThree" size={18} />
                         </Button>
-                      </View> : <Text style={[styles.meta, styles.footerDate]}>{slot.entry.dateLabel}</Text>}
+                      </View> : <Text accessibilityLabel={(slot.entry.unseenEntryCount ?? 0) > 0 && !(slot.entry.unseenReplyCount ?? slot.entry.unseenCount) ? `${slot.entry.dateLabel}, unseen entry` : undefined} style={[styles.meta, styles.footerDate, (slot.entry.unseenEntryCount ?? 0) > 0 && !(slot.entry.unseenReplyCount ?? slot.entry.unseenCount) && [layout.unseenReplyPill, styles.unseenDate]]}>{slot.entry.dateLabel}</Text>}
                       <View style={styles.replyInset}>
                       <ResponseSummary
-                        unseen={slot.entry.unseenCount}
+                        unseen={slot.entry.unseenReplyCount ?? slot.entry.unseenCount}
                         compact
                         count={
                           slot.entry.replyCount ??
@@ -199,9 +206,10 @@ export function WallMember({
                     <ArtistStatement text={slot.text} quoteSize={18} quoteColor={statementQuoteColor} treatment={statementTreatment} previewLines={4} />
                   </Button>
                 ) : (
-                  <SavedReplyPreview stripeSize="wall" author={slot.feedback.author} text={slot.feedback.text}
+                  <SavedReplyPreview stripeSize="wall" author={slot.feedback.author} avatarUrl={slot.feedback.authorAvatarUrl} text={slot.feedback.text}
                     onPress={() => onOpenFeedback ? onOpenFeedback(slot.entry, slot.feedback.id) : setOpened(slot)} />
                 )}
+              </View>
               </View>
             </View>
           );
@@ -218,7 +226,7 @@ export function WallMember({
           {replyEntry?.replies?.length ? (
             replyEntry.replies.map((reply) => (
               <View key={reply.id} style={styles.reply}>
-                <AuthorStripe name={reply.username} />
+                <AuthorStripe name={reply.username} avatarUrl={reply.avatar_url} />
                 <Text style={styles.replyText}>
                   <UserIdentityName username={reply.username} compact inline />
                   {"\u2002"}
@@ -265,6 +273,7 @@ export function WallMember({
   );
 }
 const styles = StyleSheet.create({
+  memberIdentity: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },
   memberLink: { alignItems: "stretch", alignSelf: "stretch", padding: 0, paddingHorizontal: 0, paddingVertical: 0, minHeight: 0 },
   root: { gap: 6 },
   entryLabel: {
@@ -277,6 +286,7 @@ const styles = StyleSheet.create({
   },
   projectSpace: { flex: 1, minWidth: 0, alignItems: "flex-start" },
   footerDate: { paddingLeft: 8, paddingRight: 2 },
+  unseenDate: { marginLeft: 2, paddingLeft: 6, paddingRight: 6 },
   project: {
     maxWidth: "100%",
     paddingRight: 3,

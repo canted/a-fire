@@ -21,7 +21,7 @@ export function ArtistStatement({ text, treatment = "float", previewLines, quote
       copy.textContent = text;
       element.parentElement?.appendChild(sample);
       try {
-        const limit = previewLines * 20;
+        const limit = previewLines * 24;
         if (sample.getBoundingClientRect().height <= limit + 0.5) {
           setPreview(text);
           return;
@@ -44,9 +44,9 @@ export function ArtistStatement({ text, treatment = "float", previewLines, quote
     document.fonts?.ready.then(() => { if (root.current === element) measure(); });
     return () => observer.disconnect();
   }, [text, treatment, previewLines, quoteSize]);
-  return <span ref={root} className={`${styles.statement} ${styles[treatment]} ${previewLines ? styles.preview : ""}`} style={previewLines ? { maxHeight: previewLines * 20 } : undefined}>
+  return <span ref={root} className={`${styles.statement} ${styles[treatment]} ${previewLines ? styles.preview : ""}`} style={previewLines ? { maxHeight: previewLines * 24 } : undefined}>
     <span className={styles.quote} aria-hidden="true">
-      <Icon name="quotesFill" size={quoteSize ?? (treatment === "above" ? 44 : 36)} color={quoteColor} />
+      <Icon name="quotesFill" size={quoteSize ?? (treatment === "above" ? 28 : 24)} color={quoteColor} />
     </span>
     <span className={styles.copy} style={previewLines ? { WebkitLineClamp: previewLines } : undefined}>{treatment === "float" && previewLines ? preview : text}</span>
   </span>;

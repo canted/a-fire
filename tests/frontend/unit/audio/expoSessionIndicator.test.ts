@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Root } from 'react-dom/client';
 const state = vi.hoisted(() => ({ focused: true, targetId: '99001' as string | undefined }));
@@ -10,11 +11,11 @@ vi.mock('../../../../frontend/src/features/content/BandMeter', () => ({ BandMete
 vi.mock('../../../../frontend/node_modules/react-native', async () => {
   const React = await import('../../../../frontend/node_modules/react/index.js');
   return { StyleSheet: { create: (value: unknown) => value },
-    View: ({ children, testID }: { children: unknown; testID?: string }) => React.createElement('div', { 'data-testid': testID }, children) };
+    View: ({ children, testID }: { children: ReactNode; testID?: string }) => React.createElement('div', { 'data-testid': testID }, children) };
 });
 vi.mock('../../../../frontend/src/components/Button', async () => {
   const React = await import('../../../../frontend/node_modules/react/index.js');
-  return { Button: ({ children, onPress, accessibilityLabel }: { children: unknown; onPress: () => void; accessibilityLabel: string }) => React.createElement('button', { onClick: onPress, 'aria-label': accessibilityLabel }, children) };
+  return { Button: ({ children, onPress, accessibilityLabel }: { children: ReactNode; onPress: () => void; accessibilityLabel: string }) => React.createElement('button', { onClick: onPress, 'aria-label': accessibilityLabel }, children) };
 });
 vi.mock('../../../../frontend/src/features/content/EntryMediaViewer', async () => {
   const React = await import('../../../../frontend/node_modules/react/index.js');

@@ -51,6 +51,9 @@ it.each(["participation", "entry", "document", "unversioned document", "round", 
     await prisma.roomMembership.updateMany({ where: { room_id: room.id, user_id: user.id }, data: { disabled: false } })
     await prisma.room.update({ where: { id: room.id }, data: { deleted_at: null } })
     await prisma.activityParticipation.update({ where: { id: participant.id }, data: { status: "active" } })
+    // Restoring membership creates its own committed Room history event.
+    expect(await flush()).toBe(change === "membership" ? 1 : 0)
+    hints.length = 0
     const refreshedRound = await prisma.round.findUniqueOrThrow({ where: { id: round.id } })
     if (change === "participation") {
       const rollback = vi.spyOn(prisma, "$transaction").mockImplementationOnce(async (callback: any) => transaction(async tx => {

@@ -216,7 +216,7 @@ function RoundForm({
         <View style={kind ? styles.form : styles.chooser}>
           {!kind ? (
             <>
-              <Text accessibilityRole="header" style={layout.title}>
+              <Text accessibilityRole="header" style={layout.pageTitle}>
                 Choose a template
               </Text>
               <Text style={layout.muted}>

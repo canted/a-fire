@@ -16,6 +16,7 @@ export const uiTestFiles = [
   "projects/freshEntry.spec.ts",
   "projects/readOnlyEntry.spec.ts",
   "rooms/roomNavigation.spec.ts",
+  "rooms/inviteAutocomplete.spec.ts",
   "rooms/sideChatSelection.spec.ts",
   "rooms/wallControlMotion.spec.ts",
 ] as const;

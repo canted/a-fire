@@ -59,6 +59,28 @@ describe("UnseenContentService", () => {
     }))
   })
 
+  it("exposes only resolved unseen reply identities without changing totals or marking content read", async () => {
+    const records = [1, 2, 3, 4, 5].map(id => ({ id, notification_event: { room_id: 7 } }))
+    const findMany = vi.fn().mockResolvedValue(records)
+    const serialize = vi.fn().mockResolvedValue([
+      { id: "1", contentSeen: false, notificationEvent: { eventType: "reply_created", entryId: "9", replyId: "41" } },
+      { id: "2", contentSeen: false, notificationEvent: { eventType: "reply_mentioned", entryId: "9", replyId: "41" } },
+      { id: "3", contentSeen: true, notificationEvent: { eventType: "reply_created", entryId: "9", replyId: "42" } },
+      { id: "4", contentSeen: false, notificationEvent: { eventType: "reply_created", entryId: "10", replyId: "43" } },
+      { id: "5", contentSeen: false, notificationEvent: { eventType: "chat_message_created" } },
+    ])
+    const updateMany = vi.fn()
+    const service = withTestDependencies(new UnseenContentService(), {
+      prisma: { notificationInboxItem: { findMany, updateMany } }, inboxSerializer: { serialize },
+    })
+    await expect(service.countWithReplyIdsForUser(8)).resolves.toEqual({
+      total: 3, entries: 1, replies: 2, replyIdsByEntry: { "9": [41], "10": [43] },
+    })
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { user_id: 8, seen_at: null } }))
+    expect(serialize).toHaveBeenCalledWith(records)
+    expect(updateMany).not.toHaveBeenCalled()
+  })
+
   it("does not write a read position when nothing was exposed", async () => {
     const service = new UnseenContentService()
     const execute = vi.fn()
@@ -153,7 +175,20 @@ it("maps unseen Wall updates to their entry and clears them from resolved read s
   const service = new UnseenContentService();
   Object.assign(service, { prisma: { notificationInboxItem: { findMany } }, inboxSerializer: { serialize } });
   expect(await service.countRoomEntries(1, 4)).toEqual(new Map([[9, 3]]));
+  expect(await service.countRoomActivity(1, 4)).toEqual({ entries: new Map([[9, 3]]), posts: new Map([[9, 1]]) });
   expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { user_id: 1, seen_at: null, notification_event: { room_id: 4 } } }));
   serialize.mockResolvedValue([{ id: "1", contentSeen: true, notificationEvent: { eventType: "post_created", entryId: "9" } }]);
   expect(await service.countRoomEntries(1, 4)).toEqual(new Map());
+});
+
+
+it("resolves unseen entry owners within the authorized Room and published scope", async () => {
+  const findMany = vi.fn().mockResolvedValue([{ id: 39, user_id: 7 }, { id: 38, user_id: null }]);
+  const service = new UnseenContentService();
+  Object.assign(service, { prisma: { entry: { findMany } } });
+  expect(await service.roomEntryAuthors(4, [39, 38])).toEqual({ "39": "7" });
+  expect(findMany).toHaveBeenCalledWith({ where: { id: { in: [39, 38] }, room_id: 4, status: "published" }, select: { id: true, user_id: true } });
+  findMany.mockClear();
+  expect(await service.roomEntryAuthors(4, [])).toEqual({});
+  expect(findMany).not.toHaveBeenCalled();
 });

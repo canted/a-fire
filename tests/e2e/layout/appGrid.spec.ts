@@ -51,8 +51,8 @@ test('Project, Home, Room, history and composer share one centered page boundary
       await page.goto(path);
       const shell = page.locator('[data-visual-viewport-scrollable]:visible');
       await expect(shell).toBeVisible();
-      await expect.poll(() => shell.evaluate(element => [...element.querySelectorAll<HTMLElement>('div')].filter(node => getComputedStyle(node).maxWidth === '760px' && node.getBoundingClientRect().height > 0).length)).toBeGreaterThan(0);
-      const frames = await shell.evaluate(element => [...element.querySelectorAll<HTMLElement>('div')].filter(node => getComputedStyle(node).maxWidth === '760px' && node.getBoundingClientRect().height > 0).map(node => { const b = node.getBoundingClientRect(); return { x: b.x, width: b.width }; }));
+      await expect.poll(() => shell.evaluate(element => [...element.querySelectorAll<HTMLElement>('div')].filter(node => !node.closest('#viewport-toolbar, #floating-viewport-toolbar') && getComputedStyle(node).maxWidth === '760px' && node.getBoundingClientRect().height > 0).length)).toBeGreaterThan(0);
+      const frames = await shell.evaluate(element => [...element.querySelectorAll<HTMLElement>('div')].filter(node => !node.closest('#viewport-toolbar, #floating-viewport-toolbar') && getComputedStyle(node).maxWidth === '760px' && node.getBoundingClientRect().height > 0).map(node => { const b = node.getBoundingClientRect(); return { x: b.x, width: b.width }; }));
       for (const frame of frames) { expect(frame.width).toBe(Math.min(width, 760)); expect(frame.x).toBe((width - frame.width) / 2); }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       observations.push({ width, path, frames });

@@ -11,7 +11,7 @@ export const cable = createCable({
       tryAllTransports: true,
       auth,
     });
-    socket.on("demo_session_ended", () => { void client.setSession(null); });
+    socket.on("session_ended", () => { void client.setSession(null); });
     return socket;
   },
 });

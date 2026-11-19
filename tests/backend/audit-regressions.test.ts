@@ -8,6 +8,7 @@ import { InvitesService } from "@server/api/v1/invites/invites.service";
 import { MembershipsService } from "@server/api/v1/memberships/memberships.service";
 import { RoomsService } from "@server/api/v1/rooms/rooms.service";
 import { HocuspocusService } from "@server/realtime/hocuspocus.service";
+import { INVITE_EMAIL_QUEUE } from "@server/queue/queue-names";
 import { BossWorkers } from "@server/queue/boss.workers";
 import { Hocuspocus } from "@hocuspocus/server";
 
@@ -22,6 +23,8 @@ describe("audit security regressions across service boundaries", () => {
     const prisma = {
       $transaction: vi.fn(),
       $queryRaw: vi.fn().mockResolvedValue([{ id: 100 }]),
+      roomMemberInvitation: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({ id: 8 }) },
+      notificationEvent: { create: vi.fn().mockResolvedValue({ id: 9 }) },
       roomMembership: { findMany: vi.fn(async () => [{ room_id: 100 }]), findFirst: vi.fn(async ({ where }) => where.user_id === 11 ? { id: 4 } : null), create: vi.fn() },
       room: { findUnique: vi.fn(async () => ({ id: 100, name: "Circle" })) },
       user: { findFirst: vi.fn(async () => recipient), findMany: vi.fn(async () => [recipient]) },
@@ -41,8 +44,10 @@ describe("audit security regressions across service boundaries", () => {
     const created = await invites.createInvite(11, { email: recipient.email, room_id: 100 });
     expect(created).not.toHaveProperty("token");
     expect(mailer.sendInviteEmail).not.toHaveBeenCalled();
-    const job = boss.enqueueInTransaction.mock.calls[0][2];
-    expect(JSON.stringify(job)).not.toContain(storedInvite.token);
+    const jobs = boss.enqueueInTransaction.mock.calls;
+    for (const [, , payload] of jobs) expect(JSON.stringify(payload)).not.toContain(storedInvite.token);
+    const job = jobs.find(([, queue]) => queue === INVITE_EMAIL_QUEUE)?.[2];
+    expect(job).toBeDefined();
     await inject(new InviteEmailProcessor(), { prisma, mailer }).process(job);
     expect(mailer.sendInviteEmail).toHaveBeenCalledWith(recipient.email, storedInvite.token, "Circle");
     expect((await invites.listInvites(11, {})).invites[0]).not.toHaveProperty("token");

@@ -1,6 +1,4 @@
-import { demoLock } from "../demo/demo-locks"
-import { setInterval, clearInterval } from "node:timers"
-import { demoEnabled } from "../demo/demo-config"
+import { ApplicationPolicy, type SessionIdentity } from "../runtime/application-policy"
 import { roomEntryRoomId } from "../api/v1/entries/room-entry-scope"
 import { Inject } from "@nestjs/common"
 import {
@@ -28,6 +26,7 @@ const CHAT_PRESENCE_TTL_MS = 90_000
 
 @WebSocketGateway({ cors: { origin: true, credentials: true } })
 export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+  @Inject(ApplicationPolicy) private readonly policy: ApplicationPolicy = new ApplicationPolicy()
   @WebSocketServer()
   server!: Server
 
@@ -52,11 +51,12 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
 
   private async canReceive(client: Socket, channel: ChannelName, room: string): Promise<DeliveryDecision> {
     const userId = this.userId(client)
-    if (!userId || !(await this.validDemoSocket(client))) return false
+    if (!userId || !(await this.validSession(client))) return false
     if (channel === "NotificationChannel") return room === this.realtime.notificationRoom(userId)
     const [prefix, rawId, extra] = room.split(":")
     const id = Number(rawId)
     if (extra !== undefined || !Number.isSafeInteger(id) || id <= 0) return false
+    if (!(await this.policy.allowsResource(client.data.sessionIdentity ?? { userId, sessionId: null, exp: null }, prefix === "chat" ? "room" : prefix, id))) return false
     if (channel === "EntryChannel" && prefix === "entry") return this.canReadPost(id, userId, true)
     if (channel === "NoteChannel" && prefix === "note") return this.canReadPage(id, userId)
     // Parent changes and visit expiry apply while a socket remains connected.
@@ -68,24 +68,31 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   }
 
   async handleConnection(client: Socket) {
-    const userId = await this.authenticate(client)
-    if (!userId) {
-      client.disconnect()
-      return
-    }
-    client.data.userId = userId
-    if (demoEnabled()) {
-      const timer = setInterval(() => { void this.validDemoSocket(client) }, 1000);
-      timer.unref(); client.data.demoTimer = timer;
-    }
-    await this.withDemoSocket(client, async () => {
+    client.data.sessionReady = this.initializeSession(client)
+    const userId = await client.data.sessionReady
+    if (!userId) return
+    await this.withSession(client, async () => {
       this.realtime.markUserActive(userId)
       await this.notificationActivity.recordActivity(userId)
     })
   }
 
+  private async initializeSession(client: Socket): Promise<number | null> {
+    const userId = await this.authenticate(client)
+    if (!userId || client.connected === false) {
+      client.disconnect()
+      return null
+    }
+    client.data.userId = userId
+    if (client.data.sessionAdmission?.pollIntervalMs) {
+      const timer = setInterval(() => { void this.validSession(client) }, client.data.sessionAdmission.pollIntervalMs);
+      client.data.sessionTimer = timer;
+    }
+    return userId
+  }
+
   async handleDisconnect(client: Socket) {
-    if (client.data.demoTimer) clearInterval(client.data.demoTimer);
+    if (client.data.sessionTimer) clearInterval(client.data.sessionTimer);
     const userId = this.userId(client)
     if (!userId) return
     await this.leaveChatRooms(client, userId)
@@ -95,8 +102,8 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
 
   @SubscribeMessage("subscribe")
   async subscribe(client: Socket, payload: SubscribePayload) {
-    return this.withDemoSocket(client, async () => {
-    if (!payload?.channel || !(await this.validDemoSocket(client))) return
+    return this.withSession(client, async () => {
+    if (!payload?.channel || !(await this.validSession(client))) return
     const userId = this.userId(client)
     if (!userId) return
 
@@ -107,6 +114,8 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
 
     const id = this.numberId(payload.id)
     if (!id) return
+    const kind = payload.channel === "ChatChannel" ? "room" : payload.channel === "EntryChannel" ? "entry" : "note"
+    if (!(await this.policy.allowsResource(client.data.sessionIdentity ?? { userId, sessionId: null, exp: null }, kind, id))) return
 
     if (payload.channel === "EntryChannel") {
       const allowed = await this.canReadPost(id, userId)
@@ -158,8 +167,8 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
 
   @SubscribeMessage("chat_presence")
   async refreshChatPresence(client: Socket, payload: { id?: number | string }) {
-    return this.withDemoSocket(client, async () => {
-    if (!(await this.validDemoSocket(client))) return
+    return this.withSession(client, async () => {
+    if (!(await this.validSession(client))) return
     const userId = this.userId(client)
     const communityId = this.numberId(payload?.id)
     if (!userId || !communityId || !this.chatCircleIds(client).includes(communityId)) return
@@ -177,59 +186,35 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   }
 
   private async authenticate(client: Socket): Promise<number | null> {
-    const authToken = typeof client.handshake.auth?.token === "string" ? client.handshake.auth.token : null
-    if (authToken) {
-      try {
-        const identity = this.authService.verifyAccessToken(authToken)
-        if (demoEnabled()) {
-          const demo = await this.authService.validateDemoAccess(identity)
-          client.data.demoSandboxId = demo?.grant.sandbox_id
-          client.data.demoIdentity = identity
-        }
-        client.data.demoToken = authToken
-        const { userId } = identity
-        return userId
-      } catch {
-        return null
-      }
-    }
-
-    const headerAuth = client.handshake.headers.authorization
-    if (typeof headerAuth === "string" && headerAuth.startsWith("Bearer ")) {
-      const token = headerAuth.slice("Bearer ".length)
-      try {
-        const identity = this.authService.verifyAccessToken(token)
-        if (demoEnabled()) {
-          const demo = await this.authService.validateDemoAccess(identity)
-          client.data.demoSandboxId = demo?.grant.sandbox_id
-          client.data.demoIdentity = identity
-        }
-        client.data.demoToken = token
-        const { userId } = identity
-        return userId
-      } catch {
-        return null
-      }
-    }
-
-    return null
-  }
-
-  private async withDemoSocket<T>(client: Socket, work: () => Promise<T>): Promise<T | undefined> {
-    if (!demoEnabled()) return work()
-    if (typeof client.data.demoSandboxId !== "number") { client.disconnect(true); return }
-    return await demoLock(client.data.demoSandboxId, "request", async () => {
-      if (!(await this.validDemoSocket(client))) return
-      return work()
-    }) as T | undefined
-  }
-
-  private async validDemoSocket(client: Socket): Promise<boolean> {
-    if (!demoEnabled()) return true
+    const header = client.handshake.headers.authorization
+    const token = typeof client.handshake.auth?.token === "string" ? client.handshake.auth.token
+      : typeof header === "string" && header.startsWith("Bearer ") ? header.slice(7) : null
+    if (!token) return null
     try {
-      await this.authService.validateDemoAccess(client.data.demoIdentity ?? { userId: 0 })
+      const identity = this.authService.verifyAccessToken(token)
+      const admission = this.policy.requiresValidation(identity) ? await this.policy.validateSession(identity) : null
+      client.data.sessionIdentity = identity
+      client.data.sessionAdmission = admission
+      return identity.userId
+    } catch { return null }
+  }
+
+  private async withSession<T>(client: Socket, work: () => Promise<T>): Promise<T | undefined> {
+    if (client.data.sessionReady && !(await client.data.sessionReady)) return
+    if (client.connected === false) return
+    const identity: SessionIdentity = client.data.sessionIdentity ?? { userId: this.userId(client) ?? 0, sessionId: null, exp: null }
+    if (!this.policy.requiresValidation(identity)) return work()
+    if (!(await this.validSession(client))) return
+    return this.policy.withSession(identity, "socket", work)
+  }
+
+  private async validSession(client: Socket): Promise<boolean> {
+    const identity: SessionIdentity = client.data.sessionIdentity ?? { userId: 0, sessionId: null, exp: null }
+    if (!this.policy.requiresValidation(identity)) return true
+    try {
+      await this.policy.validateSession(identity)
       return true
-    } catch { client.emit("demo_session_ended"); client.disconnect(true); return false }
+    } catch { client.emit("session_ended"); client.disconnect(true); return false }
   }
 
   private userId(client: Socket): number | null {

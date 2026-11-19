@@ -1,4 +1,4 @@
-import type { PrismaService } from "../../../prisma/prisma.service"
+import type { Prisma } from "@prisma/client"
 import type { RoomAccessService } from "../rooms/room-access.service"
 import { canEditProjectEntry, isProjectEntry } from "../projects/project-access"
 import { roundRoomId } from "../rounds/round-scope"
@@ -7,18 +7,18 @@ import { roomEntryRoomId } from "./room-entry-scope"
 export type DraftAccessEntry = { id: number; format_data?: unknown; source_chat_message_id?: number | null; source_entry_id?: number | null; user_id: number | null; status: string; creation_origin?: string | null; project_id?: number | null; room_id?: number | null; round_id?: number | null }
 
 /** Private originals use Project authority; independent Room copies use current membership. */
-export async function canManageEntryDraft(prisma: PrismaService, access: RoomAccessService, post: DraftAccessEntry | null, userId: number, _allowPublished = false) {
+export async function canManageEntryDraft(prisma: Prisma.TransactionClient, access: RoomAccessService, post: DraftAccessEntry | null, userId: number, _allowPublished = false) {
   if (!post || post.status === "deleted") return false
   if (isProjectEntry(post)) return canEditProjectEntry(prisma, post, userId)
   if (post.user_id !== userId || post.project_id != null || post.source_entry_id == null
     || post.room_id == null || post.creation_origin === "chat_attachment") return false
-  const membership = await access.resolve(post.room_id, userId)
+  const membership = await access.resolve(post.room_id, userId, new Date(), prisma)
   return membership?.kind === "member" && membership.canWriteWall
 }
 
 /** Concealed activity media follows the activity phase without granting edit access to the draft. */
 export async function canReadRoundDraft(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   access: RoomAccessService,
   post: DraftAccessEntry | null,
   userId: number,
@@ -36,7 +36,7 @@ export async function canReadRoundDraft(
   if (!communityId) return false
   const postRoomId = roomEntryRoomId(post)
   if (postRoomId !== communityId) return false
-  if ((await access.resolve(communityId, userId))?.kind !== "member") return false
+  if ((await access.resolve(communityId, userId, new Date(), prisma))?.kind !== "member") return false
   const complete = artifact.round.status !== "cancelled" && (
     artifact.round.status === "archived" ||
     Boolean(artifact.round.closed_at) ||

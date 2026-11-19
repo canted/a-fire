@@ -53,7 +53,7 @@ export function NotificationPreferencesScreen() {
                 <Text style={layout.muted}>
                   {push.query.data?.permission === "denied"
                     ? "Notifications are blocked in your device settings."
-                    : "Enable push alerts and badges for new rounds."}
+                    : "Enable push alerts and badges on this device."}
                 </Text>
               </View>
               <Button

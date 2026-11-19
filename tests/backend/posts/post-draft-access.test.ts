@@ -169,8 +169,9 @@ describe("Room author draft access", () => {
   ])("requires current writable membership (%j)", async (membership, expected) => {
     const access = { resolve: vi.fn().mockResolvedValue(membership) };
     const post = { id: 1, user_id: 2, status: "draft", room_id: 4, source_entry_id: 9 };
-    expect(await canManageEntryDraft({} as PrismaService, access as unknown as RoomAccessService, post, 2)).toBe(expected);
-    expect(access.resolve).toHaveBeenCalledWith(4, 2);
+    const database = {} as PrismaService;
+    expect(await canManageEntryDraft(database, access as unknown as RoomAccessService, post, 2)).toBe(expected);
+    expect(access.resolve).toHaveBeenCalledWith(4, 2, expect.any(Date), database);
   });
   it("denies missing Room context or missing private source", async () => {
     const access = { resolve: vi.fn().mockResolvedValue({ kind: "member" }) };

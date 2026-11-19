@@ -97,9 +97,9 @@ describe("ProjectEntriesService", () => {
     const { service, prisma } = makeService()
     prisma.entry.findMany.mockResolvedValue([{ id: 101, room_id: 4, round_id: null, square: { room: { name: "Evening Circle" } }, _count: { replies: 2 } }])
     prisma.roomMembership.findMany.mockResolvedValue([{ room_id: 4, room: { name: "Evening Circle" } }])
-    prisma.$queryRaw.mockResolvedValueOnce([{ id: 101, room_id: 4, room_name: "Evening Circle", round_id: null, reply_count: 2n }]).mockResolvedValueOnce([{ record_id: 4, blob_id: 77 }])
+    prisma.$queryRaw.mockResolvedValueOnce([{ id: 101, room_id: 4, room_name: "Evening Circle", round_id: null, reply_count: 2n }]).mockResolvedValueOnce([{ record_id: 4, blob_id: 77 }]).mockResolvedValueOnce([{ entry_id: 101, reply_count: 2n, participants: [{ id: 2, username: "Reviewer" }] }]).mockResolvedValueOnce([{ record_id: 2, blob_id: 88 }])
     const entry = await service.show(7, 40, 2)
-    expect(entry.submissions[0]).toMatchObject({ room_name: "Evening Circle", circle_icon_url: "/api/v1/uploads/77/variants/icon160", reply_count: 2 })
+    expect(entry.submissions[0]).toMatchObject({ room_name: "Evening Circle", circle_icon_url: "/api/v1/uploads/77/variants/icon160", reply_count: 2, reply_participants: [{ id: 2, username: "Reviewer", avatar_url: "/api/v1/uploads/88/variants/avatarStripe40" }] })
     expect(prisma.activeStorageAttachment.findMany).not.toHaveBeenCalled()
   })
   it("resumes the author's private draft and does not create a competing draft", async () => {

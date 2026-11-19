@@ -32,7 +32,7 @@ export function AudioReplyActions({ reply, entryId }: { reply: Reply; entryId: s
     <PopupMenu mode="dialog" open={editing} title="Edit comment" onClose={() => setEditing(false)} dismissDisabled={mutation.isMutating} actions={[]}>
       <Input ref={input} accessibilityLabel="Edit audio comment" autoFocus multiline value={body} onChangeText={setBody} editable={!mutation.isMutating} />
       <Button disabled={mutation.isMutating || !body.trim()} onPress={() => {
-        const content: TiptapDoc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "audioTimestamp", attrs: { audioAssetId: String(audio.assetId), seconds: audio.seconds, sourcePath: `/app/entries/${entryId}` } }, { type: "text", text: ` ${body.trim()}` }] }] };
+        const content: TiptapDoc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "audioTimestamp", attrs: { audioAssetId: String(audio.assetId), seconds: audio.seconds, title: audio.title, sourcePath: `/app/entries/${entryId}` } }, { type: "text", text: ` ${body.trim()}` }] }] };
         void mutation.trigger({ id: reply.id, revision, content: entryContentAfterRichBodyEdit(reply.content ?? { type: "doc", content: [] }, content) }).then(() => setEditing(false)).catch(() => {});
       }}>{mutation.isMutating ? "Saving…" : "Save comment"}</Button>
       {mutation.error && <Text accessibilityRole="alert" style={layout.text}>Could not save this change. Reload if this comment changed elsewhere.</Text>}

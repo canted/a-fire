@@ -453,6 +453,11 @@ describe("RepliesService", () => {
 
     expect(result.display_username).toBe("alt");
     expect(result.display_avatar_url).toBe("/api/v1/uploads/reply-avatar");
+    expect(result.user.avatar_url).toBe("/api/v1/uploads/reply-avatar");
+    prisma.roomMembership.findFirst.mockResolvedValue(null);
+    prisma.activeStorageAttachment.findFirst.mockResolvedValue({ blob_id: 81 });
+    const privateReply = await (service as any).serializeReply(2, null, 1);
+    expect(privateReply.user.avatar_url).toBe("/api/v1/uploads/81/variants/avatarStripe40");
     expect(result.reflections?.[0].count).toBe(2);
   });
 });

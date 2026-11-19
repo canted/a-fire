@@ -1,3 +1,4 @@
+import { audioCommentAnchor } from "../../../frontend/src/lib/audioComments"
 import { AudioAssetsService } from "@server/api/v1/audio-assets/audio-assets.service"
 import "reflect-metadata"
 import { withTestDependencies } from "@tests/backend/helpers/service"
@@ -39,6 +40,7 @@ it("persists scoped comments, silently copies selections, links Room replies and
       const uploads = withTestDependencies(new UploadsService(), { prisma: db, circleAccess: access })
       const sharing = withTestDependencies(new ProjectEntriesService(), { prisma: db, circleAccess: access, uploads })
       const first = await comments.create(entry.id, owner.id, { assetId: asset.id, seconds: 2, body: "Include this" })
+      expect(audioCommentAnchor(first.content)?.title).toBe("test.mp3")
       await comments.create(entry.id, owner.id, { assetId: asset.id, seconds: 8, body: "Keep this private" })
       expect((await comments.list(entry.id, owner.id, asset.id)).comments).toHaveLength(2)
       expect(await tx.notificationEvent.count({ where: { entry_id: entry.id } })).toBe(0)

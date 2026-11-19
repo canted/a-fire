@@ -38,6 +38,20 @@ describe('Expo analytics', () => {
     ph.init.mockImplementationOnce(() => { throw new Error('blocked'); });
     expect(() => mod.trackScreen('/app')).not.toThrow();
   });
+  it('suppresses restricted-session analytics and resumes for ordinary sessions', async () => {
+    const mod = await import('../../../../frontend/src/lib/analytics.web');
+    mod.syncAnalyticsIdentity('12');
+    ph.capture.mockClear(); ph.identify.mockClear();
+    mod.syncAnalyticsIdentity('99', false);
+    mod.trackScreen('/app/rooms/7');
+    mod.trackUpload('started', 'audio', 'entry');
+    expect(ph.capture).not.toHaveBeenCalled();
+    expect(ph.identify).not.toHaveBeenCalled();
+    mod.syncAnalyticsIdentity('12', true);
+    mod.trackScreen('/app/rooms/7');
+    expect(ph.identify).toHaveBeenCalledWith('12');
+    expect(ph.capture).toHaveBeenCalledOnce();
+  });
   it('removes SDK URL properties and disables replay and implicit content capture', async () => {
     const mod = await import('../../../../frontend/src/lib/analytics.web'); mod.syncAnalyticsIdentity('12');
     const options = ph.init.mock.calls[0][1];

@@ -16,6 +16,7 @@ async function fixtures(page: Page, content: TiptapDoc, title?: string) {
   const records: Record<string, unknown> = {
     "/api/v1/memberships": { user, memberships: [] }, "/api/v1/unseen/count": { total: 0, entries: 0, replies: 0 },
     "/api/v2/rooms": { rooms: [circle] },
+    "/api/v1/rooms/77/events": { events: [], nextCursor: null },
     "/api/v1/rooms/77/home": { roomId: "77", members: [], viewer_access: { kind: "member", can_write: false, can_reply: false, entry_history: "all" } },
     "/api/v2/rooms/77": circle, "/api/v2/rooms/77/menu": { rooms: [circle], currentRoom: circle },
     "/api/v2/rooms/77/adjacent-rooms": { adjacent_rooms: [] }, "/api/v2/rooms/77/members": { members: [] },

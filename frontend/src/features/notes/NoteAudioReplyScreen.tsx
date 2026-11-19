@@ -142,7 +142,7 @@ function AudioReply({
         >
           <Icon name="caretLeft" size={24} />
         </Button>
-        <Text accessibilityRole="header" style={layout.title}>
+        <Text accessibilityRole="header" style={layout.pageTitle}>
           Reply to audio at {formatAudioTimestamp(seconds)}
         </Text>
         {reply.note.isLoading || reply.asset.isLoading ? (

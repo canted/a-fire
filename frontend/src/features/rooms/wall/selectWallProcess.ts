@@ -5,12 +5,15 @@ export type WallFeedback = {
   id: string;
   entryId: string;
   author: string;
+  authorAvatarUrl?: string | null;
   text: string;
   savedAt: string;
   sourceTitle: string;
 };
 export type WallProcessEntry = {
   unseenCount?: number;
+  unseenEntryCount?: number;
+  unseenReplyCount?: number;
   id: string;
   project: string;
   date: string;

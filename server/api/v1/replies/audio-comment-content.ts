@@ -2,10 +2,10 @@ import { audioCommentText, audioCommentAnchor } from "../../../../frontend/src/l
 import { BadRequestException } from "@nestjs/common"
 import type { Prisma } from "@prisma/client"
 
-export function audioCommentDocument(entryId: number, assetId: number, seconds: number, body: unknown) {
+export function audioCommentDocument(entryId: number, assetId: number, seconds: number, body: unknown, title?: string) {
   if (typeof body !== "string" || !body.trim() || body.length > 10000) throw new BadRequestException("Write a comment of up to 10,000 characters")
   return { type: "doc" as const, content: [{ type: "paragraph", content: [
-    { type: "audioTimestamp", attrs: { audioAssetId: String(assetId), seconds, sourcePath: `/app/entries/${entryId}` } },
+    { type: "audioTimestamp", attrs: { audioAssetId: String(assetId), seconds, sourcePath: `/app/entries/${entryId}`, ...(title ? { title } : {}) } },
     { type: "text", text: ` ${body.trim()}` },
   ] }] }
 }

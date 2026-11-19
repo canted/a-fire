@@ -1,3 +1,4 @@
+import { identityImageUrl } from "../uploads/identity-images"
 import type { RoomSavedResponse } from "../../../../frontend/src/contracts/sharedEntry"
 import type { TiptapDoc } from "../../../../frontend/src/lib/tiptap"
 import type { PrismaService } from "../../../prisma/prisma.service"
@@ -29,6 +30,7 @@ export async function roomSavedResponses(prisma: PrismaService, entries: Shared[
     const text = replies.map(reply => extractPlainText(documents.find(doc => doc.docable_id === reply.id)?.content)).filter(Boolean).join("\n\n")
     const responses = result.get(shared.id) ?? []
     responses.push({ id: String(replies[0].id), entryId: String(shared.id), author: replies[0].user?.username || "Former member",
+      authorAvatarUrl: replies[0].user?.id ? await identityImageUrl(prisma, "User", replies[0].user.id) : null,
       content: { type: "doc", content: replies.flatMap(reply => {
         const document = documents.find(doc => doc.docable_id === reply.id)?.content as TiptapDoc | undefined
         return document?.content ?? []

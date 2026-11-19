@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   beginInviteIntent, clearInviteIntent, clearRoomArrivals, consumeRoomArrival,
   createRoomOnboardingStore, hasInviteIntent, hasRoomArrival, prepareRoomArrival,
-  roomOnboardingKey, rememberInviteAcceptance, getInviteAcceptance,
+  rememberInviteAcceptance, getInviteAcceptance,
 } from "../../../../frontend/src/lib/roomOnboarding";
 
 afterEach(() => { clearRoomArrivals(); clearInviteIntent("invite-token"); });
@@ -19,17 +19,16 @@ it("retains only a successful pending acceptance across the authenticated cache 
 });
 
 describe("Room welcome dismissal", () => {
-  it("persists a versioned dismissal only for its account and Room", () => {
+  it("persists a versioned dismissal across Rooms for its account", () => {
     const data = new Map<string, string>();
     const storage = { getItem: (key: string) => data.get(key) ?? null,
       setItem: (key: string, value: string) => { data.set(key, value); } };
     const store = createRoomOnboardingStore(storage);
-    store.dismiss(1, "room-a");
+    store.dismiss(1);
     const reopened = createRoomOnboardingStore(storage);
-    expect(reopened.isDismissed(1, "room-a")).toBe(true);
-    expect(reopened.isDismissed(2, "room-a")).toBe(false);
-    expect(reopened.isDismissed(1, "room-b")).toBe(false);
-    expect([...data.keys()]).toEqual(["afire.room-onboarding.v1:1:room-a"]);
+    expect(reopened.isDismissed(1)).toBe(true);
+    expect(reopened.isDismissed(2)).toBe(false);
+    expect([...data.keys()]).toEqual(["afire.room-onboarding.v1:1"]);
   });
 
   it("retains dismissal and notifies subscribers when device storage is blocked", () => {
@@ -37,23 +36,21 @@ describe("Room welcome dismissal", () => {
       setItem: () => { throw Error("blocked"); } });
     const listener = vi.fn();
     const unsubscribe = store.subscribe(listener);
-    expect(store.isDismissed(1, "room-a")).toBe(false);
-    store.dismiss(1, "room-a");
-    expect(store.isDismissed(1, "room-a")).toBe(true);
-    expect(store.isDismissed(2, "room-a")).toBe(false);
+    expect(store.isDismissed(1)).toBe(false);
+    store.dismiss(1);
+    expect(store.isDismissed(1)).toBe(true);
+    expect(store.isDismissed(2)).toBe(false);
     expect(listener).toHaveBeenCalledTimes(1);
     unsubscribe();
-    store.dismiss(1, "room-b");
+    store.dismiss(1);
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it("does not store unscoped or malformed identities", () => {
     const setItem = vi.fn();
     const store = createRoomOnboardingStore({ getItem: () => null, setItem });
-    for (const userId of [undefined, 0, -1, NaN, 1.5]) store.dismiss(userId, "room-a");
-    for (const roomId of [undefined, "", " room-a", "room a"]) store.dismiss(1, roomId);
+    for (const userId of [undefined, 0, -1, NaN, 1.5]) store.dismiss(userId);
     expect(setItem).not.toHaveBeenCalled();
-    expect(roomOnboardingKey(1, "room:one")).not.toBe(roomOnboardingKey(1, "room%3Aone"));
   });
 });
 
@@ -85,4 +82,13 @@ describe("ephemeral onboarding intent", () => {
     beginInviteIntent("");
     expect(hasInviteIntent("")).toBe(false);
   });
+});
+
+it("honors an earlier individual Room dismissal without affecting other accounts or Projects", async () => {
+  const { roomOnboardingStorage, projectOnboardingStorage } = await import("../../../../frontend/src/lib/roomOnboardingStorage.web");
+  localStorage.setItem("afire.room-onboarding.v1:110:7", "dismissed");
+  expect(roomOnboardingStorage.isDismissed(11)).toBe(false);
+  expect(roomOnboardingStorage.isDismissed(110)).toBe(true);
+  expect(localStorage.getItem("afire.room-onboarding.v1:110")).toBe("dismissed");
+  expect(projectOnboardingStorage.isDismissed(110)).toBe(false);
 });

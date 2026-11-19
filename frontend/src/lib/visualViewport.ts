@@ -86,7 +86,8 @@ export function observeVisualViewport(onChange: (state: VisualViewportState) => 
       rafId = 0;
       const next = getVisualViewportState();
       const viewport = window.visualViewport;
-      const pageTopDrift = viewport ? Math.abs(viewport.pageTop - window.scrollY) : 0;
+      // pageTop includes the visual viewport's pan within the layout viewport.
+      const pageTopDrift = viewport ? Math.abs(viewport.pageTop - (window.scrollY + viewport.offsetTop)) : 0;
       const unstable = window.scrollY < 0 || pageTopDrift > 2;
 
       if (next.keyboardOpen && unstable) {

@@ -22,7 +22,7 @@ export function LegacyRouteScreen() {
   return (
     <ViewportShell>
       <View style={[layout.content, layout.section]}>
-        <Text accessibilityRole="header" style={layout.title}>
+        <Text accessibilityRole="header" style={layout.pageTitle}>
           Page not found
         </Text>
         <Text style={layout.text}>

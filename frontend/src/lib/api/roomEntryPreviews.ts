@@ -12,7 +12,7 @@ export interface EntryPreview extends RoomEntryContext {
   createdAt?: string;
   reflections?: ReflectionSummary[];
   replyCount?: number;
-  savedResponses?: Array<{ id: string; entryId: string; author: string; text: string; savedAt: string; sourceTitle: string }>;
+  savedResponses?: Array<{ id: string; entryId: string; author: string; authorAvatarUrl?: string | null; text: string; savedAt: string; sourceTitle: string }>;
   replyParticipants?: Array<{ id: number; username: string; avatar_url?: string | null }>;
   locked?: boolean;
   provenance?: EntryProvenance | null;

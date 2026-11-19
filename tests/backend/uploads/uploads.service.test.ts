@@ -100,7 +100,7 @@ describe("UploadsService", () => {
     prisma.reply.findUnique.mockResolvedValue({ id: 12, user_id: 1, status: "published", entry: post, chat_message: null });
     prisma.roomMembership.findFirst.mockResolvedValue(null);
     await expect(service.streamUpload(1, 1)).rejects.toBeInstanceOf(NotFoundException);
-    expect(service.circleAccess.resolve).toHaveBeenCalledWith(8, 1);
+    expect(service.circleAccess.resolve).toHaveBeenCalledWith(8, 1, expect.any(Date), prisma);
     expect(service.storage.exists).not.toHaveBeenCalled(); expect(service.storage.getStream).not.toHaveBeenCalled();
   });
 

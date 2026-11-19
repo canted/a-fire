@@ -21,8 +21,9 @@ for (const file of cssFiles(join(root, 'frontend'))) {
   for (const [token, value] of Object.entries(gutterTokens)) {
     const declarations = [...css.matchAll(new RegExp(`${token}\\s*:\\s*([^;]+);`, 'g'))];
     if (['site/styles/tokens.css', 'src/styles/tokens.css'].includes(relative)) {
-      if (declarations.length !== 1 || declarations[0][1].trim() !== value) {
-        failures.push(`${relative}: ${token} must retain the canonical shared 12px/safe-area gutter contract (${value}).`);
+      const expected = relative === 'src/styles/tokens.css' && token === '--bottom-toolbar-inline-inset' ? '1.5rem' : value;
+      if (declarations.length !== 1 || declarations[0][1].trim() !== expected) {
+        failures.push(`${relative}: ${token} must retain its canonical page/toolbar safe-area contract (${expected}).`);
       }
     } else if (declarations.length) {
       failures.push(`${relative}: do not override ${token}; use the shared page boundary once.`);
@@ -70,4 +71,4 @@ for (const file of tsxFiles(join(root, 'frontend'))) {
   visit(source);
 }
 if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1; }
-else console.log('Shared 12px page boundaries, bottom toolbar navigation, and outward accent focus checks passed.');
+else console.log('Shared 12px page boundaries, 24px app floating-toolbar insets, bottom toolbar navigation, and outward accent focus checks passed.');

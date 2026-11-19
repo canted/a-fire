@@ -3,10 +3,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { createAudioSeekTransition } from "../lib/audioSeekTransition";
 import { AppState, Keyboard, Platform } from "react-native";
 import {
   useAudioPlayer,
@@ -41,7 +43,7 @@ type Playback = {
   pause: () => void;
   toggle: () => void;
   close: () => void;
-  seek: (seconds: number) => void;
+  seek: (seconds: number, options?: { play?: boolean }) => void;
 };
 const Context = createContext<Playback | null>(null);
 export function useAudioPlayback() {
@@ -54,6 +56,8 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
   const [source, setSource] = useState<AudioSource>(null);
   const player = useAudioPlayer(source, { crossOrigin: "use-credentials", updateInterval: 100 });
   const status = useAudioPlayerStatus(player);
+  const transition = useMemo(() => createAudioSeekTransition(player), [player]);
+  useEffect(() => () => transition.dispose(), [transition]);
   const [position, setPosition] = useState(status.currentTime);
   // Read the transport clock, rather than extrapolating past pauses or buffering.
   // Browser timeupdate events can remain sparse regardless of updateInterval.
@@ -81,7 +85,7 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string>();
   const request = useRef(0);
   const objectUrl = useRef<string | undefined>(undefined);
-  const pending = useRef<{ request: number; seconds: number } | undefined>(
+  const pending = useRef<{ request: number; seconds: number; fadeIn?: boolean } | undefined>(
     undefined,
   );
   const release = useCallback(() => {
@@ -96,11 +100,12 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
     setLoading(false);
     try {
       player.pause();
+      transition.cancel();
     } catch {
       /* native disposal can precede cleanup */
     }
     session.paused(owner);
-  }, [player, session, owner]);
+  }, [player, session, owner, transition]);
   const close = useCallback(() => {
     pause();
     setSource(null);
@@ -150,6 +155,7 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
           id: string;
           generation: number;
           seconds?: number;
+          fadeIn?: boolean;
           audioNodeId?: string;
           entryId?: number;
         };
@@ -176,7 +182,7 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
       trackRef.current = next;
       setTrack(next);
       const seconds = arg.seconds ?? session.position(`audio:${arg.id}`) ?? 0;
-      pending.current = { request: arg.generation, seconds };
+      pending.current = { request: arg.generation, seconds, fadeIn: arg.fadeIn };
       if (blob) objectUrl.current = URL.createObjectURL(blob);
       setSource({
         uri: objectUrl.current ?? uri,
@@ -194,6 +200,8 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
   ) => {
     Keyboard.dismiss();
     player.pause();
+    transition.cancel();
+    if (options?.fadeIn) transition.prepare();
     setTargetId(id);
     session.activate(`audio:${id}`, owner, pause);
     const generation = ++request.current;
@@ -206,6 +214,7 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
         id,
         generation,
         seconds: options?.startAt,
+        fadeIn: options?.fadeIn,
         audioNodeId: options?.audioNodeId,
         entryId: options?.entryId,
       });
@@ -232,14 +241,10 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
     const next = pending.current;
     if (!status.isLoaded || !next || next.request !== request.current) return;
     pending.current = undefined;
-    void player
-      .seekTo(
-        Math.max(0, Math.min(next.seconds, status.duration || next.seconds)),
-      )
+    void transition.jump(Math.max(0, Math.min(next.seconds, status.duration || next.seconds)), { play: true, fade: next.fadeIn })
       .then(() => {
         if (next.request !== request.current) return;
         setLoading(false);
-        player.play();
       })
       .catch(() => {
         if (next.request === request.current) {
@@ -248,7 +253,7 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
           setError("Audio unavailable. Try again.");
         }
       });
-  }, [player, source, status.isLoaded, status.error, status.duration]);
+  }, [player, source, status.isLoaded, status.error, status.duration, transition]);
   // Transport status can briefly report paused during loading/seeking. Keep the
   // requested control state until an explicit pause, failure, or this take ends.
   useEffect(() => {
@@ -282,10 +287,17 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
     },
     [session, owner, release],
   );
-  const seek = (seconds: number) => {
-    if (!Number.isFinite(seconds) || !status.isLoaded) return;
-    void player
-      .seekTo(Math.max(0, Math.min(seconds, status.duration)))
+  const seek = (seconds: number, options?: { play?: boolean }) => {
+    if (!Number.isFinite(seconds)) return;
+    if (options?.play && (!requestedPlaying || loading || !status.isLoaded)) {
+      if (targetId) void play(targetId, { startAt: seconds, fadeIn: true,
+        audioNodeId: trackRef.current?.audioNodeId ?? undefined, entryId: trackRef.current?.entryId });
+      return;
+    }
+    if (!status.isLoaded) return;
+    const fade = Boolean(options?.play || status.playing);
+    if (fade) transition.prepare();
+    void transition.jump(Math.max(0, Math.min(seconds, status.duration)), { play: options?.play, fade })
       .catch(() => setError("Could not seek. Try again."));
   };
   return (

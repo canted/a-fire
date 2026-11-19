@@ -1,5 +1,5 @@
 import type * as Tiptap from "@tiptap/core";
-import { formatAudioTimestamp, normalizeAudioSeconds } from "./audioTimestamp";
+import { audioTimestampName, formatAudioTimestamp, normalizeAudioSeconds } from "./audioTimestamp";
 
 type AudioTimestampAttrs = {
   audioAssetId?: string | number | null;
@@ -15,7 +15,7 @@ type AudioTimestampNodeOptions = {
 };
 
 function audioTimestampTitle(attrs: AudioTimestampAttrs) {
-  return attrs.title?.trim() || "Audio";
+  return audioTimestampName(attrs.title);
 }
 
 function audioTimestampSeconds(attrs: AudioTimestampAttrs) {
@@ -128,11 +128,12 @@ export function createAudioTimestampSchema({ Node, mergeAttributes }: Pick<typeo
       const timestamp = formatAudioTimestamp(audioTimestampSeconds(attrs));
       const htmlAttrs = mergeAttributes(HTMLAttributes, audioTimestampHtmlAttributes(attrs), {
         class: "tiptap-mention tiptap-audio-timestamp",
+        "aria-label": `${attrs.title?.trim() || "Audio"} at ${timestamp}`,
       });
       const content = [
         waveformIconSpec(),
-        ["span", { class: "tiptap-mention__label" }, title],
-        ["span", { class: "tiptap-audio-timestamp__time" }, `@ ${timestamp}`],
+        ...(title ? [["span", { class: "tiptap-mention__label" }, title]] : []),
+        ["span", { class: "tiptap-audio-timestamp__time" }, `at ${timestamp}`],
       ];
 
       if (renderMode === "readonly" && attrs.sourcePath) {

@@ -1,7 +1,7 @@
 import { usePasskeySignIn } from "../../hooks/usePasskeys";
 import { usePageSurface } from "../../hooks/usePageSurface";
 import { safeRoomReturn } from "../../lib/roomLinks";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   KeyboardAvoidingView,
@@ -24,14 +24,14 @@ export function SignInScreen({
   initialVerify = false,
 }: { initialVerify?: boolean } = {}) {
   usePageSurface(tokens.coolDarker, tokens.bright);
-  const { ready, signedIn, error: storageError } = useSession();
+  const { ready, signedIn, restricted, error: storageError } = useSession();
   const { next, invitation, email: searchEmail } = useLocalSearchParams<{
     next?: string;
     invitation?: string;
     email?: string;
   }>();
   const router = useRouter();
-  const { request, verify } = useAuthentication();
+  const { request, verify, logout } = useAuthentication();
   const [email, setEmail] = useState(initialVerify ? (searchEmail ?? "") : "");
   const [token, setToken] = useState("");
   const [sent] = useState(
@@ -40,8 +40,15 @@ export function SignInScreen({
   );
   const [error, setError] = useState<string | null>(null);
   const passkey = usePasskeySignIn();
-  const busy = request.isMutating || verify.isMutating || passkey.isMutating;
-  if (ready && signedIn)
+  const busy = request.isMutating || verify.isMutating || passkey.isMutating || logout.isMutating || (initialVerify && sent && restricted);
+  useEffect(() => {
+    // The public website can request the code before entering Expo. Its legacy
+    // storage cannot clear an Expo demo session, so finish that handoff here.
+    if (initialVerify && sent && ready && restricted) {
+      void logout.trigger().catch(() => setError("Could not end the demo session. Try signing in again."));
+    }
+  }, [initialVerify, sent, ready, restricted, logout.trigger]);
+  if (ready && signedIn && !restricted && !initialVerify)
     return <Redirect href={safeRoomReturn(next) as "/app"} />;
   const submit = async () => {
     if (
@@ -55,7 +62,10 @@ export function SignInScreen({
       return;
     setError(null);
     try {
-      if (sent) await verify.trigger({ email: email.trim(), token });
+      if (sent) {
+        await verify.trigger({ email: email.trim(), token });
+        router.replace(safeRoomReturn(next) as "/app");
+      }
       else {
         await request.trigger({ email: email.trim(), ...(invitation ? { invitation } : {}) });
         router.replace({
@@ -82,6 +92,7 @@ export function SignInScreen({
         setError(null);
         void passkey
           .trigger()
+          .then(() => router.replace(safeRoomReturn(next) as "/app"))
           .catch((reason) =>
             setError(
               reason instanceof Error
@@ -117,8 +128,8 @@ export function SignInScreen({
             </Text>
           )}
           <View style={styles.form}>
-            <Text accessibilityRole="header" style={styles.title}>
-              {sent ? "Enter code" : "A Fire"}
+            <Text accessibilityRole="header" style={[styles.title, !sent && styles.brand]}>
+              {sent ? "Enter code" : "a fire"}
             </Text>
             <View style={styles.fields}>
               {(error || storageError) && (
@@ -145,7 +156,7 @@ export function SignInScreen({
               ) : (
                 <Input
                   style={styles.input}
-                  placeholderTextColor={tokens.paper}
+                  placeholderTextColor={`${tokens.paper}99`}
                   accessibilityLabel="Email address"
                   placeholder="you@example.com"
                   value={email}
@@ -220,6 +231,7 @@ const styles = StyleSheet.create({
     lineHeight: 45,
     textAlign: "center",
   },
+  brand: { fontSize: tokens.brandSize, lineHeight: tokens.brandLineHeight },
   startOver: {
     fontFamily: "Lato",
     color: tokens.paper,

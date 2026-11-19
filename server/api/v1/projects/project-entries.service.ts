@@ -1,3 +1,4 @@
+import { identityImageUrl } from "../uploads/identity-images"
 import { audioCommentDocument, audioIds, entryAudioComments } from "../replies/audio-comment-content"
 import { captureEntryLinks, recoverFailedEntryLinks } from "../../../../frontend/src/lib/entryLinkPreviews"
 import { LinkPreviewsService } from "../link-previews/link-previews.service"
@@ -700,7 +701,7 @@ export class ProjectEntriesService {
       intent: post.project_intent, question: post.project_question, lyrics: post.project_lyrics,
       source_entry_id: post.source_entry_id, source_shared_entry_id: post.source_shared_entry_id, source_reply_id: post.source_reply_id,
       source_chat_message_id: post.source_chat_message_id, source_room_id: sourceAvailable ? sourceRoomId : null,
-      source_author_name: post.source_author_name, source_author_id: post.source_author_id, source_available: post.creation_origin !== "project_feedback" || Boolean(sourceAvailable),
+      source_author_name: post.source_author_name, source_author_avatar_url: sourceAvailable && post.source_author_id ? await identityImageUrl(this.prisma, "User", post.source_author_id) : null, source_author_id: post.source_author_id, source_available: post.creation_origin !== "project_feedback" || Boolean(sourceAvailable),
       can_edit: canEdit, can_share: canEdit && post.status === "published",
       submissions: copies.submissions,
       submissions_next_cursor: copies.nextCursor,

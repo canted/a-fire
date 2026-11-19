@@ -1,5 +1,3 @@
-import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core"
-import { DemoHttpGuard, DemoHttpInterceptor } from "./demo/demo-http"
 import { DemoModule } from "./demo/demo.module"
 import { AgentConnectionsModule } from "./api/v1/agent-connections/agent-connections.module"
 import { Module } from "@nestjs/common"
@@ -38,7 +36,6 @@ import { PrismaModule } from "./prisma/prisma.module"
 import { RealtimeModule } from "./realtime/realtime.module"
 
 @Module({
-  providers: [{ provide: APP_GUARD, useClass: DemoHttpGuard }, { provide: APP_INTERCEPTOR, useClass: DemoHttpInterceptor }],
   imports: [
     DemoModule,
     PrismaModule,

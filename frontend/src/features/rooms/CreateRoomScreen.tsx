@@ -82,7 +82,7 @@ export function CreateRoomScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[layout.section]}
       >
-        <Text accessibilityRole="header" style={layout.title}>
+        <Text accessibilityRole="header" style={layout.pageTitle}>
           Name your room
         </Text>
         <Text style={layout.muted}>

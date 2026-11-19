@@ -1,4 +1,4 @@
-import { demoEnabled } from "../../../demo/demo-config";
+import { ApplicationPolicy } from "../../../runtime/application-policy";
 import { CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from "@nestjs/common"
 import { MEDIA_AUTH_COOKIE_NAME } from "./media-auth-cookie"
 import { AuthService } from "./auth.service"
@@ -6,6 +6,8 @@ import type { RequestWithUser } from "./auth.guard"
 
 @Injectable()
 export class MediaAuthGuard implements CanActivate {
+  @Inject(ApplicationPolicy) private readonly policy: ApplicationPolicy = new ApplicationPolicy();
+
   @Inject(AuthService)
   private readonly authService!: AuthService
 
@@ -19,7 +21,7 @@ export class MediaAuthGuard implements CanActivate {
       if (identity.sessionId) request.sessionId = identity.sessionId
       return true
     }
-    return demoEnabled() ? this.authService.validateDemoAccess(identity).then(accept) : accept()
+    return this.policy.requiresValidation(identity) ? this.authService.validateSession(identity).then(accept) : accept()
   }
 }
 
